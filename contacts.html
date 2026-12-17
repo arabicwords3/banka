@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Контакты</title><link rel="stylesheet" href="style.css">
+</head><body>
+<main><div class="card"><h1>Контакты</h1><p>Вопросы, помощь с установкой и возвраты.</p><p>Почта: <a data-c="EMAIL"></a><br>Telegram: <a data-c="TELEGRAM"></a></p></div></main><footer><a href="./">Главная</a> · <a href="offer.html">Оферта</a> · <a href="privacy.html">Конфиденциальность</a> · <a href="contacts.html">Контакты</a>
+<p>Не является официальным продуктом Minecraft. Не связан с Mojang и Microsoft.</p></footer><div class="blocks"></div>
+<script src="config.js"></script>
+<script>document.querySelectorAll("[data-c]").forEach(function(e){var k=e.dataset.c,v=CONFIG[k]||"—";e.textContent=v;if(k==="TELEGRAM"&&CONFIG[k])e.href=v;if(k==="EMAIL"&&CONFIG[k])e.href="mailto:"+v});</script>
+</body></html>
