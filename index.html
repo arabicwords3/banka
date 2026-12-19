@@ -1,32 +1,39 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Арабские слова — мод для Minecraft</title><link rel="stylesheet" href="style.css">
-</head><body>
-<header><p class="ar" lang="ar" dir="rtl">حَجَرٌ</p><h1>Арабские слова</h1><p>Учите арабский прямо во время игры: озвучка и подписи предметов, блоков, мобов и биомов</p></header>
+</head><body style="background-size: cover; background-position: center center; background-image: url(&quot;media/c1bea3e083b973cefe7dfb49-original-1797690891791.png&quot;);">
+<header><p class="ar" lang="ar" dir="rtl" style="text-align: center; font-weight: 700; font-size: 70px; font-family: Arial, sans-serif;">اللغة العربية&nbsp;</p><h1>Мод: Арабские слова</h1><p>Учите арабский прямо во время игры: озвучка и подписи предметов, блоков, мобов и биомов</p></header>
 <main>
-<div class="card" id="buy"><h2>Купить лицензию · <span data-c="PRICE"></span> ₽</h2>
+<div class="card" id="buy"><h2 style="text-align: left;">Купить лицензию · <span data-c="PRICE"></span> ₽</h2>
 <p class="muted">10 минут бесплатно, потом разовая оплата на странице платёжного сервиса.</p>
 <input type="text" id="nick" maxlength="40" placeholder="Имя игрока в Minecraft">
 <input type="text" id="device" maxlength="2" placeholder="Код устройства из игры, напр. M3">
+<p class="warn"><b>⚠️ Важно.</b> Лицензия привязывается к имени игрока и типу устройства (телефон, компьютер), которые вы укажете. На другом имени или устройстве код не заработает. Впишите имя точно так, как в игре, или покупайте с помощью QR-кода с того устройства, на котором играете.</p>
 <label><input type="checkbox" id="ok">Принимаю <a href="offer.html" target="_blank">оферту</a> и <a href="privacy.html" target="_blank">согласие на обработку данных</a></label>
 <button id="pay">Оплатить</button><div id="out"></div></div>
-<div class="card"><a class="btn" id="dl" download>Скачать мод</a></div>
-<div class="card" id="short" hidden><h2>Осталось 3 шага</h2><ol><li>Нажмите «Оплатить». Имя и устройство уже заполнены.</li><li>Оплатите и вернитесь на эту страницу за кодом.</li><li>В игре: <b>/arwords:license</b> → «Ввести код».</li></ol></div>
-<details class="card" id="full" open><summary><b>Как пользоваться, по шагам</b></summary><ol>
-<li>Нажмите «Скачать мод» и откройте файл. Он сам импортируется в Minecraft.</li>
+<div class="card"><h2>Для каких устройств</h2>
+<p><b>Подходит:</b> Minecraft Bedrock Edition версии <b>1.21.120 или новее</b> на Android, iPhone/iPad и Windows 10/11.</p>
+<p><b>Не подходит:</b> Minecraft Java Edition и консоли (Xbox, PlayStation, Switch).</p>
+<p class="muted">Проверено на Android. Версию игры можно посмотреть в настройках или на главном экране.</p></div>
+<div class="card"><a class="btn" id="dl" download="">Скачать мод</a></div>
+<div class="card" id="short" hidden=""><h2>Осталось 3 шага</h2><ol><li>Нажмите «Оплатить». Имя и устройство уже заполнены.</li><li>Оплатите и вернитесь на эту страницу за кодом.</li><li>В игре: <b>/arwords:license</b> → «Ввести код».</li></ol></div>
+<details class="card" id="full" open=""><summary><b>Как пользоваться, по шагам</b></summary><ol>
+<li>Убедитесь, что у вас Minecraft Bedrock версии 1.21.120 или новее (Android, iPhone/iPad, Windows 10/11). Нажмите «Скачать мод» и откройте файл. Он сам импортируется в Minecraft.</li>
 <li>Создайте мир или откройте настройки своего (лучше сделать копию).</li>
 <li>В разделах «Наборы параметров» и «Наборы ресурсов» активируйте «Арабские слова».</li>
 <li>Зайдите в мир. Появится меню: выберите «Попробовать бесплатно».</li>
 <li>Берите предметы, стройте, гуляйте: мод озвучивает и подписывает слова.</li>
 <li>Настройки открывает книжка настроек.</li>
-<li>Для покупки: <b>/arwords:license</b> → «Купить лицензию» → «Показать QR-код». Встаньте на открытом безопасном месте.</li>
-<li>Отсканируйте QR камерой другого телефона или сделайте скриншот и откройте его в Google Lens («Объектив»), затем перейдите по ссылке. Вернуться в игру: кнопка прыжка.</li>
-<li>Оплатите, получите код и введите его: <b>/arwords:license</b> → «Ввести код».</li></ol></details>
-<div class="card" id="media" hidden><h2>Фото и видео</h2><div id="video"></div><div class="grid" id="photos"></div></div>
-<div class="card"><h2>Отзывы</h2><div id="reviews"><p class="muted">Пока отзывов нет.</p></div><p><a data-tg>Оставить отзыв в Telegram</a></p></div>
+<li>Для покупки:&nbsp;«Купить лицензию» → «Показать QR-код». Встаньте на открытом безопасном месте.</li>
+<li>Отсканируйте QR камерой другого телефона или сделайте скриншот и откройте его в Google Lens («Объектив»), затем перейдите по ссылке.&nbsp;</li>
+<li>Оплатите, получите код и введите его: «Ввести код».</li></ol></details>
+<div class="card" id="media" hidden=""><h2>Фото и видео</h2><div id="video"></div><div class="grid" id="photos"></div></div>
+<div class="card"><h2>Отзывы</h2><div id="reviews"><p class="muted">Пока отзывов нет.</p></div><p><a data-tg="">Оставить отзыв в Telegram</a></p></div>
 </main>
-<footer><a href="./">Главная</a> · <a href="offer.html">Оферта</a> · <a href="privacy.html">Конфиденциальность</a> · <a href="contacts.html">Контакты</a>
-<p>Не является официальным продуктом Minecraft. Не связан с Mojang и Microsoft.</p></footer><div class="blocks"></div>
+<footer style="color: rgb(255, 255, 255);"><a href="./" style="color: rgb(255, 255, 255);">Главная</a> · <a href="offer.html" style="color: rgb(255, 255, 255);">Оферта</a> · <a href="privacy.html" style="color: rgb(255, 255, 255);">Конфиденциальность</a> · <a href="contacts.html" style="color: rgb(255, 255, 255);">Контакты</a>
+<p style="color: rgb(255, 255, 255);">Не является официальным продуктом Minecraft. Не связан с Mojang и Microsoft.</p></footer><div class="blocks"></div>
 <script src="config.js"></script>
 <script>document.querySelectorAll("[data-c]").forEach(function(e){var k=e.dataset.c,v=CONFIG[k]||"—";e.textContent=v;if(k==="TELEGRAM"&&CONFIG[k])e.href=v;if(k==="EMAIL"&&CONFIG[k])e.href="mailto:"+v});</script>
-<script src="app.js"></script></body></html>
+<script src="app.js"></script>
+
+</body></html>
