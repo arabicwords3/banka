@@ -3,6 +3,12 @@ const q = new URLSearchParams(location.search);
 const say = (t) => ($("out").textContent = t);
 let order = q.get("order"), tries = 0;
 
+// поле промокода добавляется само, index.html менять не нужно
+const promo = document.createElement("input");
+promo.type = "text"; promo.id = "promo"; promo.maxLength = 15;
+promo.placeholder = "Промокод (если есть)";
+($("ok").closest("label") || $("pay")).before(promo);
+
 // пришли по QR: заполняем поля и сокращаем инструкцию
 if (q.get("n") && q.get("d")) {
   $("nick").value = q.get("n");
@@ -34,8 +40,8 @@ $("pay").onclick = async () => {
   $("pay").disabled = true;
   say("Подождите…");
   try {
-    const r = await api({ action: "create", nick: $("nick").value, device: $("device").value });
-    if (r.paid) say("Уже оплачено. Ваш код: " + r.code);
+    const r = await api({ action: "create", nick: $("nick").value, device: $("device").value, promo: promo.value });
+    if (r.paid) say("Ваш код: " + r.code + "\nСделайте скриншот.");
     else location.href = r.url;
   } catch (e) { say(e.message === "Failed to fetch" ? "Нет связи с сервером. Попробуйте позже." : e.message); }
   $("pay").disabled = false;
@@ -64,3 +70,4 @@ if (CONFIG.REVIEWS.length) {
     $("reviews").append(p);
   }
 }
+
