@@ -1,13 +1,18 @@
 // Кабинет на сайте: те же сообщения и кнопки, что и в боте.
 const $ = (id) => document.getElementById(id);
 const KEY = "arwords-token";
+// кабинет открыт кнопкой бота: вход по подписи Telegram, ?do= ведёт сразу в нужное место
+const tg = window.Telegram && window.Telegram.WebApp;
+const inTelegram = Boolean(tg && tg.initData);
+const tgUser = inTelegram ? String(tg.initDataUnsafe?.user?.id ?? "") : "";
+let wanted = (/^(review|offer|lessons|menu)$/.exec(new URLSearchParams(location.search).get("do") || "") || [])[1];
 // промокод или ссылка родителя переживает вход, даже если он открылся в новой вкладке
 const fromUrl = new URLSearchParams(location.search).get("start");
 if (fromUrl) localStorage.setItem("arwords-start", fromUrl.slice(0, 40));
 const tgCode = (/^#tg=([A-Z0-9]{8})$/.exec(location.hash) || [])[1]; // ссылка из бота
 if (location.hash) history.replaceState(null, "", location.pathname + location.search);
 const player = new Audio();
-let token = localStorage.getItem(KEY), email = "", busy = false;
+let token = localStorage.getItem(KEY), email = "", busy = false, retried = false;
 
 const make = (tag, className, text) => {
   const el = document.createElement(tag);
@@ -18,7 +23,7 @@ const make = (tag, className, text) => {
 const status = (text) => { $("status").textContent = text || ""; };
 const show = (view) => {
   for (const id of ["login", "codeForm", "chat"]) $(id).hidden = id !== view;
-  $("logout").hidden = view !== "chat";
+  $("logout").hidden = view !== "chat" || inTelegram;
 };
 
 async function call(body) {
@@ -47,6 +52,8 @@ function signOut() {
   localStorage.removeItem(KEY);
   token = null;
   $("feed").replaceChildren();
+  // вход устарел: в Telegram входим заново сами, но только один раз
+  if (inTelegram && !retried) { retried = true; return setTimeout(enterTelegram); }
   show("login");
 }
 
@@ -102,8 +109,12 @@ function buttonFor(data) {
   }
   const el = make("button", /[؀-ۿ]/.test(data.text) && !/[а-яё]/i.test(data.text) ? "btn word" : "btn", data.text);
   el.type = "button";
-  const quizPage = data.web_app && /(quiz|start)\.html.*$/.exec(data.web_app.url); // проверка и первые уроки — отдельные страницы
+  const quizPage = data.web_app && /(quiz|start|lesson)\.html.*$/.exec(data.web_app.url); // проверка и уроки — отдельные страницы
+  const inside = data.web_app && /app\.html\?do=(\w+)$/.exec(data.web_app.url); // кнопка для Telegram, дошедшая до сайта
+  const lessonNumber = /^(?:lesson|go):(\d+)$/.exec(data.callback_data || ""); // уроки — отдельная страница
   if (quizPage) el.onclick = () => location.assign(quizPage[0]);
+  else if (inside) el.onclick = () => { if (!busy) act({ data: inside[1] }); };
+  else if (lessonNumber && Number(lessonNumber[1]) < 119) el.onclick = () => location.assign("lesson.html?n=" + (Number(lessonNumber[1]) + 1));
   else if (data.web_app) el.onclick = () => { $("scanner").hidden = false; $("scanner").scrollIntoView(); };
   else if (data.copy_text) el.onclick = () => navigator.clipboard.writeText(data.copy_text.text).then(() => { el.textContent = "Скопировано ✓"; });
   else {
@@ -199,6 +210,7 @@ const begin = () => {
   show("chat");
   const startArg = localStorage.getItem("arwords-start") || "";
   localStorage.removeItem("arwords-start");
+  if (wanted && !startArg) { const data = wanted; wanted = ""; return act({ data }); }
   act({ text: /^[A-Za-z0-9А-ЯЁа-яё-]{3,30}$/.test(startArg) ? "/start " + startArg : "/start" });
 };
 
@@ -257,7 +269,24 @@ for (const input of document.querySelectorAll("#scanner input")) {
   });
 }
 
-if (token) {
+// в Telegram сохранённый вход годится только для того же человека
+function enterTelegram() {
+  run(async () => {
+    const result = await call({ web: "miniapp", initData: tg.initData });
+    if (!result.ok) return status(result.error);
+    token = result.token;
+    localStorage.setItem(KEY, token);
+    localStorage.setItem(KEY + "-tg", tgUser);
+    setTimeout(begin);
+  });
+}
+
+if (inTelegram) {
+  tg.ready?.();
+  tg.expand?.();
+  if (token && localStorage.getItem(KEY + "-tg") === tgUser) begin();
+  else { token = null; show("chat"); enterTelegram(); }
+} else if (token) {
   begin();
   if (tgCode) status("Вы уже вошли. Чтобы сменить аккаунт, нажмите «Выйти» и откройте ссылку из бота ещё раз.");
 } else {

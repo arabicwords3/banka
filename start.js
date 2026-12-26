@@ -53,7 +53,7 @@ function menu() {
     tile.append(picture(words[0], "tile-picture"), make("span", "", (passed.includes(n) ? "⭐ " : "") + (n + 1)));
     grid.append(tile);
   });
-  screen(make("p", "big", "🐣 Слушай и находи"), grid,
+  screen(make("p", "big", "🔎 Слушай и находи"), grid,
     action(inTelegram ? "Вернуться в бота" : "← На главную", "wide", () => (inTelegram ? tg.close() : location.assign("./"))));
 }
 

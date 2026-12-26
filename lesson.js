@@ -1,0 +1,602 @@
+// Урок для детей: по одной крупной картинке на экран. Арабское печатается справа налево, буква за буквой.
+// Первые уроки лежат в lessons.js, остальные приходят с сервера после входа.
+const tg = window.Telegram && window.Telegram.WebApp;
+const inTelegram = Boolean(tg && tg.initData);
+const token = localStorage.getItem("arwords-token");
+const number = Math.floor(Number(new URLSearchParams(location.search).get("n")) || 1);
+const n = number - 1; // в данных уроки считаются с нуля
+const level = n - 70; // номер внутри курса чтения: уроки 71–190
+const box = document.getElementById("lesson");
+const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const make = (tag, className, text) => {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+};
+const action = (text, className, work) => {
+  const el = make("button", "btn " + className, text);
+  el.type = "button";
+  el.onclick = work;
+  return el;
+};
+const link = (text, className, href) => {
+  const el = make("a", "btn " + className, text);
+  el.href = href;
+  return el;
+};
+const row = (...items) => {
+  const el = make("div", "row center-row");
+  el.append(...items.filter(Boolean));
+  return el;
+};
+const shuffled = (list) => {
+  const copy = list.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+};
+// буква вместе со своими значками
+const clusters = (text) => text.match(/[^\u064B-\u0652\u0670][\u064B-\u0652\u0670]*/g) || [];
+
+// ---------- звук ----------
+const player = new Audio();
+let ticks, turn = 0; // новый звук обрывает прошлую цепочку
+const voiceFor = (lang) => window.speechSynthesis?.getVoices().find((voice) => voice.lang.startsWith(lang));
+const isArabic = (text) => /[\u0600-\u06FF]/.test(text);
+voiceFor("ar"); // список голосов загружается не сразу
+
+// щелчок печатающей машинки: «чик»
+function tick() {
+  const Context = window.AudioContext || window.webkitAudioContext;
+  if (!Context) return;
+  ticks = ticks || new Context();
+  const now = ticks.currentTime, tone = ticks.createOscillator(), volume = ticks.createGain();
+  tone.type = "square";
+  tone.frequency.value = 900 + Math.random() * 500;
+  volume.gain.setValueAtTime(0.05, now);
+  volume.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+  tone.connect(volume).connect(ticks.destination);
+  tone.start(now);
+  tone.stop(now + 0.05);
+}
+
+// при проверке на своём компьютере здесь лежат временные громкие записи (на сайте этого нет)
+const spare = (item) => (!item.sound && window.TEMP_VOICE?.[item.ar]) || "";
+const canSay = (item) => Boolean(item.sound || spare(item) || voiceFor(isArabic(item.ar) ? "ar" : "ru"));
+
+const playFile = (url) => new Promise((done) => {
+  player.onended = done;
+  player.onerror = done;
+  player.src = url;
+  player.play().catch(done);
+});
+
+// голос самого устройства, если записи нет
+const speak = (text) => new Promise((done) => {
+  const voice = voiceFor(isArabic(text) ? "ar" : "ru");
+  if (!voice) return done();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.voice = voice;
+  utterance.lang = voice.lang;
+  utterance.rate = isArabic(text) ? 0.7 : 0.95;
+  utterance.onend = utterance.onerror = done;
+  speechSynthesis.speak(utterance);
+});
+
+function hush() {
+  turn++;
+  player.pause();
+  window.speechSynthesis?.cancel();
+}
+
+// сказать по очереди, например название буквы и «в начале»; started(i) подсвечивает то, что звучит
+async function sayAll(list, started) {
+  hush();
+  const mine = turn;
+  for (let i = 0; i < list.length; i++) {
+    const item = list[i];
+    const files = spare(item) ? [spare(item)]
+      : (item.sound || []).map((part) => "sounds/" + encodeURIComponent(part) + (part.startsWith("u") ? ".mp3" : ".ogg"));
+    started?.(i);
+    if (!files.length) await speak(item.ar);
+    for (const file of files) {
+      if (mine !== turn) return;
+      await playFile(file);
+    }
+    if (mine !== turn) return;
+  }
+}
+const say = (item) => sayAll([item]);
+const speaker = (item, text = "🔊 Послушать") => (canSay(item) ? action(text, "gold", () => say(item)) : null);
+
+// ---------- печать ----------
+let screenNumber = 0; // чтобы печать прошлого экрана не продолжалась на новом
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+async function type(target, text, speed = 420) {
+  const screen = screenNumber;
+  target.textContent = "";
+  if (calm) { target.textContent = text; return true; }
+  const parts = clusters(text);
+  for (let i = 0; i < parts.length; i++) {
+    await wait(i ? speed : 250);
+    if (screen !== screenNumber) return false;
+    target.textContent = parts.slice(0, i + 1).join("");
+    if (parts[i] !== " ") tick();
+  }
+  return true;
+}
+
+// доска, на которой печатают: курсор идёт в ту же сторону, что и письмо
+function board(className, arabic = true) {
+  const el = make("div", "board " + className);
+  el.dir = arabic ? "rtl" : "ltr";
+  if (arabic) el.lang = "ar";
+  const typed = make("span");
+  el.append(typed, make("span", "caret"));
+  return { el, typed };
+}
+const arrow = (arabic) => make("div", "arrow " + (arabic ? "to-left" : "to-right"), arabic ? "⬅️ пишем справа налево" : "пишем слева направо ➡️");
+
+// ---------- экраны ----------
+let lesson, slides = [], current = 0, stars = 0, asked = 0;
+
+function screen(...items) {
+  screenNumber++;
+  hush();
+  const bar = make("div", "lesson-bar");
+  if (current > 0) for (let i = 1; i < slides.length; i++) bar.append(make("i", i <= current ? "on" : ""));
+  const card = make("div", "lesson-screen");
+  card.append(...items.filter(Boolean));
+  box.replaceChildren(bar, card);
+  window.scrollTo(0, 0);
+}
+const forward = (text = "Дальше ➜") => action(text, "main big-button", () => { current++; slides[current](); });
+const backward = () => (current > 1 ? action("← Назад", "small", () => { current--; slides[current](); }) : null);
+const foot = (next) => row(backward(), next);
+
+function cover() {
+  const hello = make("img", "mascot");
+  hello.src = "pictures/entity_" + ["cat", "bee", "fox", "panda", "frog", "camel", "wolf", "turtle"][n % 8] + ".png";
+  hello.alt = "";
+  screen(
+    make("div", "lesson-word", "УРОК"),
+    make("div", "lesson-number", String(number)),
+    mixed("p", "lesson-title", lesson.title),
+    window.LESSONS.trial?.includes(number) ? make("p", "hint", "Этот урок бесплатный") : null,
+    hello,
+    row(forward("▶ Начать")),
+  );
+}
+
+// первый урок: чем письмо отличается от русского
+function directions() {
+  const russian = board("ru", false), arabic = board("word");
+  const next = forward();
+  screen(
+    make("h2", "", "Смотри, как пишут!"),
+    make("p", "big", "По-русски — вот так:"), arrow(false), russian.el,
+    make("p", "big", "А по-арабски — наоборот:"), arrow(true), arabic.el,
+    row(action("↻ Ещё раз", "", () => slides[current]())),
+    foot(next),
+  );
+  type(russian.typed, "мама").then((done) => done && wait(500)).then(() => type(arabic.typed, "مَامَا", 600));
+}
+
+const letterSlide = (entry) => () => {
+  const big = board("giant");
+  const forms = entry.joins
+    ? [["в начале", entry.letter + "ـ"], ["в середине", "ـ" + entry.letter + "ـ"], ["в конце", "ـ" + entry.letter]]
+    : [["отдельно", entry.letter], ["в конце", "ـ" + entry.letter]];
+  const shelf = make("div", "forms");
+  const tiles = forms.map(([name, shape]) => {
+    const tile = make("div", "form reveal");
+    const sign = make("div", "ar form-sign", shape);
+    sign.lang = "ar";
+    tile.append(sign, make("div", "", name));
+    return tile;
+  });
+  shelf.dir = "rtl";
+  shelf.append(...tiles);
+  // название буквы: запись, а пока её нет — арабский голос этого устройства
+  const spoken = { ar: entry.name, sound: entry.audio };
+  const hear = make("div", "row center-row letter-name");
+  if (entry.name) {
+    const name = make("span", "ar", entry.name);
+    name.lang = "ar";
+    const note = make("span", "hint");
+    hear.append(action("🔊 Послушать букву", "gold", () => {
+      if (canSay(spoken)) return say(spoken);
+      note.textContent = "Записи этой буквы ещё нет.";
+    }), name, note);
+  }
+  screen(
+    make("h2", "", "Вспоминаем букву"),
+    big.el,
+    make("p", "big", "Читается «" + entry.sound + "»"),
+    hear,
+    shelf,
+    entry.joins ? null : make("p", "", "Эта буква не держится за следующую."),
+    foot(forward()),
+  );
+  const here = screenNumber;
+  if (entry.name && canSay(spoken)) say(spoken);
+  type(big.typed, entry.letter).then(async () => {
+    for (const tile of tiles) {
+      await wait(calm ? 0 : 550);
+      if (here !== screenNumber) return;
+      tile.classList.add("on");
+      tick();
+    }
+  });
+};
+
+// арабские куски внутри русской строки — крупнее, чтобы значки читались
+function mixed(tag, className, text) {
+  const el = make(tag, className);
+  text.split(/([\u0600-\u06FF]+(?: +[\u0600-\u06FF]+)*)/).forEach((part, i) => {
+    if (!part) return;
+    if (i % 2 === 0) return el.append(part);
+    const arabic = make("span", "inline-ar", part);
+    arabic.lang = "ar";
+    arabic.dir = "rtl";
+    el.append(arabic);
+  });
+  return el;
+}
+
+// значки гласных из объяснения показываются большими карточками: ـِ и под ним «и»
+const SIGN = /ـ([\u064B-\u0652]+ا?)\s*(?:—\s*)?(«[^»]+»|гласной нет)/g;
+
+function rules() {
+  const bubble = make("div", "bubble"), signs = make("div", "signs"), heard = [];
+  signs.dir = "rtl";
+  for (const line of lesson.text.split("\n")) {
+    const found = [...line.matchAll(SIGN)];
+    for (const [, mark, sound] of found) {
+      // карточку можно нажать и услышать этот гласный
+      const vowel = (lesson.vowels || []).find((one) => one.mark === mark);
+      const card = vowel ? action("", "", () => say({ ar: vowel.ar, sound: vowel.audio })) : make("div");
+      card.className = "sign";
+      if (vowel) heard.push({ card, item: { ar: vowel.ar, sound: vowel.audio } });
+      const shape = make("div", "ar", "ـ" + mark);
+      shape.lang = "ar";
+      card.append(shape, make("b", "", sound));
+      card.querySelector("b").dir = "ltr";
+      if (vowel) card.append(make("span", "ear", "🔊"));
+      signs.append(card);
+    }
+    if (found.length < 2) bubble.append(mixed("p", "", line)); // строку из одних значков заменяют карточки
+  }
+  screen(make("h2", "", "Запомни"), bubble.childElementCount ? bubble : null, signs.childElementCount ? signs : null, foot(forward()));
+  if (heard.length) sayAll(heard.map((one) => one.item), (i) => heard.forEach((one, k) => one.card.classList.toggle("on", k === i)));
+}
+
+function pictureOf(item) {
+  if (item.img) {
+    const el = make("img", "lesson-picture");
+    el.src = "pictures/" + item.img + ".png";
+    el.alt = item.ru;
+    return el;
+  }
+  return item.emoji ? make("div", "emoji-big", item.emoji) : null;
+}
+
+const wordSlide = (item, phrase) => () => {
+  // чем короче слово, тем крупнее: слоги и короткие слова — во всю доску
+  const length = clusters(item.ar).length;
+  const written = board(phrase ? "phrase" : length <= 3 ? "word short" : length <= 6 ? "word" : "word long");
+  const meaning = make("div", "reveal meaning");
+  meaning.append(
+    item.read ? make("div", "read", "«" + item.read + "»") : "",
+    make("div", "ru-meaning", item.ru),
+  );
+  const show = () => {
+    meaning.classList.remove("on");
+    type(written.typed, item.ar, phrase ? 260 : 480).then((done) => {
+      if (!done) return;
+      meaning.classList.add("on");
+      say(item);
+    });
+  };
+  screen(
+    pictureOf(item),
+    arrow(true),
+    written.el,
+    meaning,
+    row(action("↻ Напечатать", "", show), speaker(item)),
+    foot(forward()),
+  );
+  show();
+};
+
+// найди слово: картинка и перевод, ответ — арабское слово
+const findSlide = (item, pool) => () => {
+  const others = shuffled(pool.filter((other) => other.ar !== item.ar && other.ru !== item.ru)).slice(0, level < 10 ? 1 : 2);
+  const options = make("div", "options");
+  let missed = false;
+  const next = forward();
+  next.hidden = true;
+  for (const option of shuffled([item, ...others])) {
+    const el = action(option.ar, "opt ar", () => {
+      say(option);
+      if (option.ar !== item.ar) {
+        missed = true;
+        el.classList.add("wrong");
+        el.disabled = true;
+        return;
+      }
+      el.classList.add("right");
+      for (const other of options.children) other.disabled = true;
+      if (!missed) stars++;
+      next.hidden = false;
+    });
+    el.lang = "ar";
+    options.append(el);
+  }
+  screen(make("h2", "", "Найди слово"), pictureOf(item), mixed("p", "target", item.ru), options, foot(next));
+};
+
+// напиши сам: буквы нажимаются по порядку, и слово растёт справа налево
+const writeSlide = (item) => () => {
+  const letters = clusters(item.ar);
+  const written = board("word");
+  const tray = make("div", "tiles");
+  tray.dir = "rtl";
+  const next = forward();
+  next.hidden = true;
+  const helped = level < 10; // в первых уроках чтения буквы лежат по порядку и нужная подсвечена
+  let done = 0;
+  const glow = () => {
+    if (!helped) return;
+    const tile = [...tray.children].find((el) => !el.disabled && el.textContent === letters[done]);
+    tile?.classList.add("glow");
+  };
+  for (const letter of helped ? letters : shuffled(letters)) {
+    const el = action(letter, "tile ar", () => {
+      if (letter !== letters[done]) {
+        el.classList.remove("wrong");
+        void el.offsetWidth; // чтобы дрожание началось заново
+        el.classList.add("wrong");
+        return;
+      }
+      el.classList.remove("glow", "wrong");
+      el.classList.add("used");
+      el.disabled = true;
+      done++;
+      tick();
+      written.typed.textContent = letters.slice(0, done).join("");
+      if (done < letters.length) return glow();
+      say(item);
+      next.hidden = false;
+    });
+    el.lang = "ar";
+    tray.append(el);
+  }
+  const model = make("div", "ar model", item.ar);
+  model.lang = "ar";
+  model.dir = "rtl";
+  screen(make("h2", "", "Напиши сам"), make("p", "", item.ru + " — начинай справа"), model, arrow(true), written.el, tray, foot(next));
+  glow();
+};
+
+// ---------- уроки 1–70: слушай и находи ----------
+// буква урока в слове — другим цветом
+function marked(target, text, letter) {
+  target.textContent = "";
+  text.split(new RegExp("(" + letter + "[\\u064B-\\u0652\\u0670]*)")).forEach((part, i) => {
+    if (part) target.append(i % 2 ? make("span", "hl", part) : part);
+  });
+}
+
+const again = (list, started) => action("🔊 Ещё раз", "gold big-button", () => sayAll(list, started));
+
+const meetStep = (step) => () => {
+  const word = step.word, length = clusters(word.ar).length;
+  const written = board(length <= 3 ? "word short" : length <= 6 ? "word" : "word long");
+  screen(
+    make("h2", "", step.heading),
+    pictureOf(word),
+    written.el,
+    make("div", "ru-meaning", word.ru),
+    make("p", "hint", "Послушай и скажи вслух"),
+    row(speaker(word)),
+    foot(forward()),
+  );
+  say(word);
+  type(written.typed, word.ar, 260).then((done) => {
+    if (!done) return;
+    written.el.querySelector(".caret").remove(); // слово дописано
+    if (step.highlight) marked(written.typed, word.ar, step.highlight);
+  });
+};
+
+const showStep = (step) => () => {
+  const big = board("giant still");
+  const caption = step.caption ? mixed("p", "lesson-title", step.caption) : null;
+  screen(make("h2", "", step.heading), big.el, caption, row(again(step.say)), foot(forward()));
+  big.typed.textContent = step.ar;
+  big.el.querySelector(".caret").remove();
+  sayAll(step.say);
+};
+
+// формы буквы или слоги: всё проигрывается по очереди, любую карточку можно нажать
+const formsStep = (step) => () => {
+  const shelf = make("div", "signs shapes");
+  shelf.classList.add("n" + step.forms.length); // три слога в ряд, четыре формы по две
+  shelf.dir = "rtl";
+  const cards = step.forms.map((form) => {
+    const card = action("", "", () => play([form]));
+    card.className = "sign";
+    const shape = make("div", "ar", form.ar);
+    shape.lang = "ar";
+    const label = make("b", "", form.label);
+    label.dir = "ltr";
+    card.append(shape, label);
+    return card;
+  });
+  const play = (forms) => sayAll(forms.flatMap((form) => form.say), (i) => {
+    let from = 0;
+    for (const form of forms) {
+      const card = cards[step.forms.indexOf(form)];
+      card.classList.toggle("on", i >= from && i < from + form.say.length);
+      from += form.say.length;
+    }
+  });
+  shelf.append(...cards);
+  screen(
+    make("h2", "", step.heading), arrow(true), shelf,
+    step.note ? make("p", "", step.note) : null,
+    row(action("🔊 Всё по очереди", "gold", () => play(step.forms))),
+    foot(forward()),
+  );
+  play(step.forms);
+};
+
+// услышал — нашёл. Первый вариант в данных верный; ошибся — задание вернётся в конце урока
+const findStep = (step, repeat) => () => {
+  const options = make("div", "options" + (step.options[0].img !== undefined ? " pictures" : ""));
+  let missed = false;
+  const next = forward();
+  next.hidden = true;
+  for (const option of shuffled(step.options)) {
+    const el = action(option.ar || "", option.ar ? "opt ar" : "opt picture", () => {
+      if (option !== step.options[0]) {
+        missed = true;
+        el.classList.add("wrong");
+        el.disabled = true;
+        sayAll(step.say);
+        return;
+      }
+      el.classList.add("right");
+      for (const other of options.children) other.disabled = true;
+      if (!missed && !repeat) stars++;
+      if (missed && !repeat) slides.splice(slides.length - 1, 0, findStep(step, true));
+      next.hidden = false;
+      say(step.say[0]);
+    });
+    if (option.ar) el.lang = "ar";
+    else {
+      const picture = pictureOf(option);
+      el.append(...(picture ? [picture] : []), make("span", "picture-name", option.ru));
+    }
+    options.append(el);
+  }
+  screen(
+    make("h2", "", step.heading),
+    step.ask ? mixed("p", "target", step.ask) : null,
+    row(again(step.say)),
+    options,
+    foot(next),
+  );
+  sayAll(step.say);
+};
+
+const stepSlide = (step) => (step.type === "directions" ? directions
+  : { meet: meetStep, show: showStep, forms: formsStep, find: findStep }[step.type](step));
+
+function finish() {
+  const share = asked ? stars / asked : 1;
+  const prize = share >= 0.8 ? "⭐⭐⭐" : share >= 0.5 ? "⭐⭐" : "⭐";
+  const task = make("p", "task");
+  const following = lesson.final
+    ? link("🎓 Итоговая проверка в кабинете", "main big-button", "app.html")
+    : link("Урок " + (number + 1) + " ➜", "main big-button", "lesson.html?n=" + (number + 1));
+  // дальше платный урок: предложить следующий бесплатный
+  const free = window.LESSONS.free;
+  const closed = Array.isArray(free) && !free.includes(number + 1) && !token && !inTelegram;
+  const ahead = closed ? free.find((one) => one > number) : undefined;
+  screen(
+    make("div", "stars", prize),
+    make("div", "lesson-word", "УРОК " + number),
+    make("h2", "", "пройден!"),
+    task,
+    ahead ? row(link("▶ Бесплатный урок " + ahead, "main big-button", "lesson.html?n=" + ahead)) : null,
+    row(following),
+    row(link("🔁 Повторить слова", "small", "quiz.html?mode=repeat")),
+    row(action("↻ Ещё раз", "small", () => { current = 0; stars = 0; slides[0](); }), link("Все уроки", "small", "lessons.html")),
+  );
+  remember(task);
+}
+
+async function remember(task) {
+  try {
+    const done = JSON.parse(localStorage.getItem("arwords-done") || "[]");
+    if (!done.includes(number)) localStorage.setItem("arwords-done", JSON.stringify([...done, number]));
+  } catch { /* отметка на этом устройстве не обязательна */ }
+  if (!inTelegram && !token) return;
+  try {
+    const data = await call({ do: "done", n, right: stars });
+    if (data.ok && data.mission) task.textContent = data.mission;
+  } catch { /* без связи урок всё равно пройден на этом устройстве */ }
+}
+
+async function call(request) {
+  const body = inTelegram ? { initData: tg.initData, lesson: request } : { web: "lesson", token, lesson: request };
+  const response = await fetch(SITE.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+  return response.json();
+}
+
+function message(text, ...buttons) {
+  screenNumber++;
+  box.replaceChildren(make("p", "big center", text), row(...buttons, link("Все уроки", "", "lessons.html")));
+}
+
+function begin(data) {
+  lesson = data;
+  if (data.kind) {
+    document.title = "Урок " + number + " — " + lesson.title;
+    asked = data.steps.filter((step) => step.type === "find").length;
+    slides = [cover, ...data.steps.map(stepSlide), finish];
+    current = 0;
+    return cover();
+  }
+  const all = [...lesson.words, ...lesson.phrases];
+  document.title = "Урок " + number + " — " + lesson.title;
+  // для заданий слова с одинаковым переводом считаются одним
+  const unique = lesson.words.filter((item, i) => lesson.words.findIndex((other) => other.ru === item.ru) === i);
+  const find = unique.length > 1 ? shuffled(unique).slice(0, 4) : [];
+  const write = shuffled(unique.filter((item) => !item.ar.includes(" ") && clusters(item.ar).length >= 2 && clusters(item.ar).length <= 6)).slice(0, 2);
+  asked = find.length;
+  slides = [
+    cover,
+    ...lesson.letters.map(letterSlide),
+    ...(lesson.text ? [rules] : []),
+    ...lesson.words.map((item) => wordSlide(item, false)),
+    ...lesson.phrases.map((item) => wordSlide(item, true)),
+    ...find.map((item) => findSlide(item, all.length > 2 ? unique : all)),
+    ...write.map(writeSlide),
+    finish,
+  ];
+  current = 0;
+  cover();
+}
+
+async function start() {
+  const card = window.LESSONS.cards[n];
+  if (number < 1 || number > window.LESSONS.titles.length) return message("Такого урока нет.");
+  if (card) return begin(card);
+  const locked = () => message("🔒 Урок " + number + " входит в полный доступ.",
+    inTelegram ? link("💳 Открыть все уроки", "main", "app.html?do=offer") : link("Войти в кабинет", "main", "app.html"));
+  // проверочный режим (check.js): урок приходит по ключу из ссылки, входить не нужно
+  const peek = !inTelegram && window.CHECK?.full ? window.CHECK.key : "";
+  if (!inTelegram && !token && !peek) return locked();
+  box.replaceChildren(make("p", "big center", "⏳ Загружаю урок…"));
+  let data;
+  try {
+    data = peek ? await (await fetch(SITE.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ web: "peek", check: peek, n }) })).json()
+      : await call({ do: "get", n });
+  }
+  catch { return message("Нет связи. Проверьте интернет.", action("Попробовать ещё раз", "main", start)); }
+  if (data.ok) return begin(data.lesson);
+  if (data.error === "locked" || data.error === "check_off") return locked();
+  message(data.error === "login" ? "Войдите в кабинет ещё раз." : data.error, link("Войти в кабинет", "main", "app.html"));
+}
+
+tg?.ready?.();
+tg?.expand?.();
+start();
