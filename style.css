@@ -70,3 +70,24 @@ ul.checks li::before { content:"✓"; position:absolute; left:0; font-weight:800
 .msg .emoji { font-size:64px; line-height:1.2; text-align:center; }
 .msg .btn.word { font-size:24px; min-width:96px; }
 .msg:has(.album) { align-self:stretch; }
+.loading { display:none; }
+body.busy .loading { display:flex; align-items:center; gap:14px; position:fixed; z-index:9; left:50%; top:45%; transform:translate(-50%,-50%); background:var(--card); border:3px solid var(--line); border-radius:12px; padding:16px 24px; font-size:19px; font-weight:700; white-space:nowrap; }
+.spinner { width:32px; height:32px; border:5px solid var(--line); border-top-color:var(--sand); border-radius:50%; animation:spin .8s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.big { font-size:21px; font-weight:700; text-align:center; }
+.step, .hint { text-align:center; color:var(--soft); margin:6px 0; }
+.quiz-picture { display:block; width:150px; height:150px; object-fit:contain; image-rendering:pixelated; margin:6px auto; }
+.answers { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:10px 0 16px; }
+.btn.answer { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:110px; padding:10px 6px; }
+.answer .ar { font-size:32px; line-height:1.6; }
+.answer .sound { font-size:18px; }
+.btn.answer.picked { outline:5px solid var(--sand); }
+.btn.answer.right { background:var(--teal); color:var(--on-teal); }
+.btn.answer.wrong { border-color:var(--bad); border-style:dashed; opacity:.75; }
+.btn.wide { display:flex; width:100%; margin-top:8px; font-size:20px; }
+.tile-picture { width:56px; height:56px; object-fit:contain; image-rendering:pixelated; }
+.card-picture { width:96px; height:96px; object-fit:contain; image-rendering:pixelated; }
+.ar.huge { font-size:46px; line-height:1.6; text-align:center; margin:4px 0; }
+.btn.wide.huge { font-size:34px; min-height:64px; }
+.big.huge { font-size:44px; }
+.quiz-picture, .card-picture, .tile-picture, .msg img { background:#8fb3ab; border-radius:8px; padding:6px; }

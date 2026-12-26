@@ -5,7 +5,8 @@ let busy = false;
 async function send(text) {
   if (busy) return;
   busy = true;
-  status("Отправляю…");
+  status("");
+  document.body.classList.add("busy");
   try {
     // text/plain: Apps Script принимает такой запрос без предварительной проверки CORS
     const response = await fetch(SITE.api, {
@@ -14,11 +15,15 @@ async function send(text) {
     });
     const result = await response.json();
     if (!result.ok) throw new Error(result.error);
+    // есть что проверить — сразу открываем проверку; вход из Telegram передаётся дальше в адресе
+    if (result.check) return location.replace("quiz.html" + location.hash);
     status("Готово. Ответ придёт в чат.");
     setTimeout(() => tg.close(), 1200);
   } catch (error) {
     status(error.message || "Не получилось отправить. Попробуйте ещё раз.");
     busy = false;
+  } finally {
+    document.body.classList.remove("busy");
   }
 }
 

@@ -102,7 +102,9 @@ function buttonFor(data) {
   }
   const el = make("button", /[؀-ۿ]/.test(data.text) && !/[а-яё]/i.test(data.text) ? "btn word" : "btn", data.text);
   el.type = "button";
-  if (data.web_app) el.onclick = () => { $("scanner").hidden = false; $("scanner").scrollIntoView(); };
+  const quizPage = data.web_app && /(quiz|start)\.html.*$/.exec(data.web_app.url); // проверка и первые уроки — отдельные страницы
+  if (quizPage) el.onclick = () => location.assign(quizPage[0]);
+  else if (data.web_app) el.onclick = () => { $("scanner").hidden = false; $("scanner").scrollIntoView(); };
   else if (data.copy_text) el.onclick = () => navigator.clipboard.writeText(data.copy_text.text).then(() => { el.textContent = "Скопировано ✓"; });
   else {
     el.classList.add("choice");
