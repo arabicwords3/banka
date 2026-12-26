@@ -35,9 +35,10 @@
 </form>
 <div id="chat" hidden>
 <div id="scanner" class="card" hidden><p>В игре: книжка настроек → Прогресс → Показать QR.</p><div class="row">
-<label class="btn main">📷 Сфотографировать QR<input type="file" accept="image/*" capture="environment"></label>
-<label class="btn">🖼 Выбрать снимок<input type="file" accept="image/*"></label>
-</div><button class="btn" type="button" id="closeScanner">Закрыть</button></div>
+<button class="btn main" type="button" id="camera">📷 Навести камеру</button>
+<label class="btn">🖼 Загрузить снимок экрана<input type="file" accept="image/*"></label>
+</div>
+<video id="video" playsinline muted hidden></video><p id="scanStatus" role="status"></p><button class="btn" type="button" id="closeScanner">Закрыть</button></div>
 <div id="feed" aria-live="polite"></div>
 <div class="dock"><div class="wrap narrow"><form id="say">
 <button class="btn" type="button" id="menu">Меню</button>

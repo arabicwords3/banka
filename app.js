@@ -236,17 +236,22 @@ $("say").addEventListener("submit", (event) => {
 });
 $("menu").onclick = () => act({ data: "menu" });
 $("logout").onclick = () => run(async () => { await call({ web: "logout", token }); signOut(); });
-$("closeScanner").onclick = () => { $("scanner").hidden = true; };
+// сообщения сканера пишутся рядом с кнопками: общая строка наверху в длинной переписке не видна
+const scanStatus = (text) => { $("scanStatus").textContent = text; };
+const scanned = (text) => { scanStatus(""); $("scanner").hidden = true; act({ qr: text }); };
+const camera = cameraScanner($("video"), scanned, scanStatus);
+$("camera").onclick = () => camera.start();
+$("closeScanner").onclick = () => { camera.stop(); scanStatus(""); $("scanner").hidden = true; };
 for (const input of document.querySelectorAll("#scanner input")) {
   input.addEventListener("change", async () => {
     const file = input.files[0];
     input.value = "";
     if (!file) return;
-    status("Читаю QR…");
+    camera.stop();
+    scanStatus("Читаю QR…");
     const text = await readQR(file).catch(() => null);
-    if (!text) return status("QR не найден. Сделайте снимок, где код виден целиком.");
-    $("scanner").hidden = true;
-    act({ qr: text });
+    if (!text) return scanStatus("QR не найден. Сделайте снимок, где код виден целиком.");
+    scanned(text);
   });
 }
 

@@ -27,6 +27,7 @@ for (const input of document.querySelectorAll("input[type=file]")) {
     const file = input.files[0];
     input.value = "";
     if (!file) return;
+    camera.stop();
     status("Читаю QR…");
     const text = await readQR(file).catch(() => null);
     if (text) send(text);
@@ -34,8 +35,12 @@ for (const input of document.querySelectorAll("input[type=file]")) {
   });
 }
 
+const camera = cameraScanner(document.getElementById("video"), send, status);
+
 document.getElementById("camera").addEventListener("click", () => {
-  if (!tg || !tg.isVersionAtLeast("6.4")) return status("Камера здесь недоступна: выберите снимок экрана.");
+  if (!tg || !tg.initData) return status("Эту страницу нужно открывать кнопкой из бота. На сайте сканер есть в кабинете.");
+  // на телефоне у Telegram свой сканер, на компьютере камера включается прямо на странице
+  if (!tg || !tg.isVersionAtLeast("6.4") || !["android", "ios"].includes(tg.platform)) return camera.start();
   tg.showScanQrPopup({ text: "Наведите на QR в игре" }, (text) => {
     if (!text.startsWith("AWQ")) return false;
     send(text);

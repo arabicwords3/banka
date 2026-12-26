@@ -15,11 +15,11 @@
 <header class="top"><img src="logo.svg" alt=""><b><a href="./">Арабские слова</a></b></header>
 <div class="card">
 <p>В игре: книжка настроек → Прогресс → Показать QR.</p>
-<div class="row"><button class="btn gold" id="camera">📷 Навести камеру</button></div>
 <div class="row">
-<label class="btn main">📷 Сфотографировать QR<input type="file" accept="image/*" capture="environment"></label>
-<label class="btn">🖼 Выбрать снимок<input type="file" accept="image/*"></label>
+<button class="btn main" type="button" id="camera">📷 Навести камеру</button>
+<label class="btn">🖼 Загрузить снимок экрана<input type="file" accept="image/*"></label>
 </div>
+<video id="video" playsinline muted hidden></video>
 <p id="status" role="status"></p>
 </div>
 </div>

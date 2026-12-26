@@ -32,6 +32,7 @@ details { margin:10px 0; } summary { cursor:pointer; font-weight:600; }
 footer { margin:56px 0 0; padding:24px 0 40px; border-top:2px solid var(--line); color:var(--soft); font-size:14px; }
 .age { display:inline-block; border:2px solid var(--line); border-radius:50%; width:34px; height:34px; line-height:30px; text-align:center; font-weight:700; }
 input[type=text], input[type=email] { width:100%; min-height:48px; padding:10px 14px; border:2px solid var(--line); border-radius:6px; background:var(--card); color:var(--text); font:inherit; }
+video { display:block; width:100%; max-height:60vh; margin:0 0 12px; border:2px solid var(--line); border-radius:6px; background:#000; }
 input[type=file] { position:absolute; opacity:0; width:1px; height:1px; }
 #status { min-height:1.6em; color:var(--bad); }
 #feed { display:flex; flex-direction:column; gap:12px; padding-bottom:140px; }
@@ -53,6 +54,8 @@ body.busy #feed, body.busy .dock { opacity:.6; pointer-events:none; }
 ul.checks { list-style:none; padding:0; margin:8px 0; }
 ul.checks li { padding-left:28px; position:relative; margin:6px 0; }
 ul.checks li::before { content:"✓"; position:absolute; left:0; font-weight:800; color:var(--teal); }
+.card + .card { margin-top:16px; }
+.grid .card + .card { margin-top:0; }
 .card.best { border-width:4px; border-color:var(--teal); }
 .card.cta { margin-top:44px; text-align:center; }
 .card.cta .row { justify-content:center; }
