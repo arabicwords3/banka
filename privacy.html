@@ -1,14 +1,43 @@
-<!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Конфиденциальность</title><link rel="stylesheet" href="style.css">
-</head><body>
-<main><div class="card"><h1>Политика конфиденциальности и согласие</h1>
-<p><b>Какие данные:</b> имя игрока, код типа устройства, номер заказа и счёта, дата. Данные карты и банка вводятся только на стороне BANKA BOT.</p>
-<p><b>Зачем:</b> оплата, выдача и восстановление кода, поддержка, возвраты.</p>
-<p><b>Где хранятся и кому передаются:</b> Google Таблицы и Google Apps Script, сайт на GitHub Pages, платёжный сервис BANKA BOT.</p>
-<p><b>Срок:</b> 3 года или до отзыва согласия. Вы можете узнать, исправить или удалить свои данные, написав нам.</p>
-<p><b>Согласие.</b> Отмечая галочку на главной странице, покупатель (или его родитель) даёт продавцу согласие на сбор, хранение, использование, передачу указанным сервисам и удаление этих данных для названных целей.</p><p>Почта: <a data-c="EMAIL"></a><br>Telegram: <a data-c="TELEGRAM"></a></p></div></main><footer><a href="./">Главная</a> · <a href="offer.html">Оферта</a> · <a href="privacy.html">Конфиденциальность</a> · <a href="contacts.html">Контакты</a>
-<p>Не является официальным продуктом Minecraft. Не связан с Mojang и Microsoft.</p></footer><div class="blocks"></div>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://telegram.org; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; style-src 'self'; media-src 'self'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<title>Политика обработки персональных данных — Арабские слова</title>
+<meta name="description" content="Политика обработки персональных данных">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap narrow doc">
+<header class="top"><img src="logo.svg" alt=""><b><a href="./">Арабские слова</a></b></header>
+<main><h1>Политика обработки персональных данных</h1>
+<h2>1. Кто обрабатывает данные</h2><p>Проект «Арабские слова»<span data-if="seller">, <span data-site="seller"></span></span> (<span data-if="inn">ИНН <span data-site="inn"></span>, </span><span data-site="support"></span>), далее «оператор».</p>
+<h2>2. Какие данные</h2><ul>
+<li>имя или прозвище и возраст;</li>
+<li>номер аккаунта Telegram и/или адрес электронной почты;</li>
+<li>прогресс обучения, настройки мода и связь «ученик — родитель»;</li>
+<li>сведения об оплате: сумма, дата, номер платежа. Данные карт мы не получаем.</li>
+</ul>
+<h2>3. Зачем</h2><p>Чтобы проводить уроки и тесты, переносить прогресс, показывать статистику родителю, открывать оплаченный доступ и отвечать на обращения. Рекламу по этим данным мы не показываем и никому их не продаём.</p>
+<h2>4. Основания</h2><p>Согласие пользователя или его законного представителя и договор (<a href="oferta.html">оферта</a>).</p>
+<h2>5. Кому передаются</h2><p>Google (таблицы и сценарии, где хранятся данные; отправка писем), Telegram (сообщения бота), banka.bot (приём оплаты). Серверы Google и Telegram находятся за пределами России, поэтому происходит трансграничная передача данных.</p>
+<p>Если вы вводите промокод продавца, он узнаёт только о факте покупки, без ваших данных.</p>
+<h2>6. Дети</h2><p>Тесты и перенос прогресса для ребёнка младше 14 лет открываются только после согласия родителя. Родитель может отозвать согласие, отвязав ребёнка или удалив его данные через поддержку.</p>
+<h2>7. Сколько храним</h2><p>Пока вы не удалите аккаунт. Записи о платежах храним столько, сколько требует налоговый закон.</p>
+<h2>8. Ваши права</h2><p>Вы можете узнать, какие данные есть, исправить их, удалить и отозвать согласие: кнопкой «Удалить мои данные» в разделе «Помощь» или письмом оператору. Вы вправе обратиться в Роскомнадзор.</p>
+<h2>9. Браузер</h2><p>Сайт не использует рекламные и следящие cookies. В браузере хранится только ключ входа в кабинет.</p>
+</main>
+<footer>
+<p>Не официальный продукт Minecraft. Не одобрен Mojang или Microsoft и не связан с ними.</p>
+<p><span data-if="seller">Исполнитель: <span data-site="seller"></span><span data-if="inn">, ИНН <span data-site="inn"></span></span>. </span>Поддержка: <span data-site="support"></span></p>
+<p><a href="oferta.html">Оферта</a> · <a href="privacy.html">Политика обработки данных</a> · <a href="consent.html">Согласие</a></p>
+<p><span class="age">0+</span></p>
+</footer>
+</div>
 <script src="config.js"></script>
-<script>document.querySelectorAll("[data-c]").forEach(function(e){var k=e.dataset.c,v=CONFIG[k]||"—";e.textContent=v;if(k==="TELEGRAM"&&CONFIG[k])e.href=v;if(k==="EMAIL"&&CONFIG[k])e.href="mailto:"+v});</script>
-</body></html>
+<script src="page.js"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://telegram.org; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; style-src 'self'; media-src 'self'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<title>Сканер прогресса</title>
+<meta name="description" content="Чтение QR из игры.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap narrow">
+<header class="top"><img src="logo.svg" alt=""><b><a href="./">Арабские слова</a></b></header>
+<div class="card">
+<p>В игре: книжка настроек → Прогресс → Показать QR.</p>
+<div class="row"><button class="btn gold" id="camera">📷 Навести камеру</button></div>
+<div class="row">
+<label class="btn main">📷 Сфотографировать QR<input type="file" accept="image/*" capture="environment"></label>
+<label class="btn">🖼 Выбрать снимок<input type="file" accept="image/*"></label>
+</div>
+<p id="status" role="status"></p>
+</div>
+</div>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" crossorigin="anonymous" integrity="sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx"></script>
+<script src="qr.js"></script>
+<script src="scan.js"></script>
+</body>
+</html>

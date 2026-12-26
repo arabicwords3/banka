@@ -1,41 +1,90 @@
-<!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Арабские слова — мод для Minecraft</title><link rel="stylesheet" href="style.css">
-</head><body style="background-size: cover; background-position: center center; background-image: url(&quot;media/c1bea3e083b973cefe7dfb49-original-1797690891791.png&quot;);">
-<header><p class="ar" lang="ar" dir="rtl" style="text-align: center; font-weight: 700; font-size: 70px; font-family: Arial, sans-serif;">اللغة العربية&nbsp;</p><h1>Мод: Арабские слова</h1><p>Учите арабский прямо во время игры: озвучка и подписи предметов, блоков, мобов и биомов</p></header>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://telegram.org; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; style-src 'self'; media-src 'self'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<title>Арабские слова: 120 уроков и мод для Minecraft</title>
+<meta name="description" content="Ребёнок играет и запоминает арабские слова: мод называет предметы по-арабски, 120 коротких уроков учат читать и строить фразы.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<header class="top"><img src="logo.svg" alt=""><b><a href="./">Арабские слова</a></b><a href="#course">Курс</a><a href="#parents">Родителям</a><a class="btn" href="app.html">Войти</a></header>
 <main>
-<div class="card"><a class="btn" id="dl" download="">Скачать мод и попробовать бесплатно</a></div>
-<div class="card" id="buy"><h2 style="text-align: left;">Купить лицензию · <span data-c="PRICE"></span> ₽</h2>
-<p class="muted">10 минут бесплатно, потом разовая оплата на странице платёжного сервиса.</p>
-<p class="muted">❗❗❗ ОЧЕНЬ ВАЖНО ❗❗❗Ник игрока и код устройства нужно писать ТОЧНО КАК В ИГРЕ, без ошибок. Где их взять: скачайте мод, они там отображаются.</p>
-<input type="text" id="nick" maxlength="40" placeholder="Имя игрока в Minecraft">
-<input type="text" id="device" maxlength="2" placeholder="Код устройства из игры, напр. M3">
-<p class="warn"><b>⚠️ Важно.</b> Лицензия привязывается к имени игрока и типу устройства (телефон, компьютер), которые вы укажете. На другом имени или устройстве код не заработает. Впишите имя точно так, как в игре, или покупайте с помощью QR-кода с того устройства, на котором играете.</p>
-<label><input type="checkbox" id="ok">Принимаю <a href="offer.html" target="_blank">оферту</a> и <a href="privacy.html" target="_blank">согласие на обработку данных</a></label>
-<button id="pay">Оплатить</button><div id="out"></div></div>
-<div class="card"><h2>Для каких устройств</h2>
-<p><b>Подходит:</b> Minecraft Bedrock Edition версии <b>1.21.120 или новее</b> на Android, iPhone/iPad и Windows 10/11.</p>
-<p><b>Не подходит:</b> Minecraft Java Edition и консоли (Xbox, PlayStation, Switch).</p>
-<p class="muted">Проверено на Android. Версию игры можно посмотреть в настройках или на главном экране.</p></div>
-<div class="card"><a class="btn" id="dl" download="">Скачать мод и попробовать бесплатно</a></div>
-<div class="card" id="short" hidden=""><h2>Осталось 3 шага</h2><ol><li>Нажмите «Оплатить». Имя и устройство уже заполнены.</li><li>Оплатите и вернитесь на эту страницу за кодом.</li><li>В игре: <b>/arwords:license</b> → «Ввести код».</li></ol></div>
-<details class="card" id="full" open=""><summary><b>Как пользоваться, по шагам</b></summary><ol>
-<li>Убедитесь, что у вас Minecraft Bedrock версии 1.21.120 или новее (Android, iPhone/iPad, Windows 10/11). Нажмите «Скачать мод» и откройте файл. Он сам импортируется в Minecraft.</li>
-<li>Создайте мир или откройте настройки своего (лучше сделать копию).</li>
-<li>В разделах «Наборы параметров» и «Наборы ресурсов» активируйте «Арабские слова».</li>
-<li>Зайдите в мир. Появится меню: выберите «Попробовать бесплатно».</li>
-<li>Берите предметы, стройте, гуляйте: мод озвучивает и подписывает слова.</li>
-<li>Настройки открывает книжка настроек.</li>
-<li>Для покупки:&nbsp;«Купить лицензию» → «Показать QR-код». Встаньте на открытом безопасном месте.</li>
-<li>Отсканируйте QR камерой другого телефона или сделайте скриншот и откройте его в Google Lens («Объектив»), затем перейдите по ссылке.&nbsp;</li>
-<li>Оплатите, получите код и введите его: «Ввести код».</li></ol></details>
-<div class="card" id="media" hidden=""><h2>Фото и видео</h2><div id="video"></div><div class="grid" id="photos"></div></div>
-<div class="card"><h2>Отзывы</h2><div id="reviews"><p class="muted">Пока отзывов нет.</p></div><p><a data-tg="">Оставить отзыв в Telegram</a></p></div>
-</main>
-<footer style="color: rgb(255, 255, 255);"><a href="./" style="color: rgb(255, 255, 255);">Главная</a> · <a href="offer.html" style="color: rgb(255, 255, 255);">Оферта</a> · <a href="privacy.html" style="color: rgb(255, 255, 255);">Конфиденциальность</a> · <a href="contacts.html" style="color: rgb(255, 255, 255);">Контакты</a>
-<p style="color: rgb(255, 255, 255);">Не является официальным продуктом Minecraft. Не связан с Mojang и Microsoft.</p></footer><div class="blocks"></div>
-<script src="config.js"></script>
-<script>document.querySelectorAll("[data-c]").forEach(function(e){var k=e.dataset.c,v=CONFIG[k]||"—";e.textContent=v;if(k==="TELEGRAM"&&CONFIG[k])e.href=v;if(k==="EMAIL"&&CONFIG[k])e.href="mailto:"+v});</script>
-<script src="app.js"></script>
+<section class="hero">
+<div>
+<h1>Играет в Minecraft и запоминает арабские слова</h1>
+<p class="lead">Мод называет блоки, вещи и животных по-арабски прямо в игре. Уроки по 5 минут учат читать эти слова и складывать из них фразы.</p>
+<div class="row">
+<a class="btn main" data-bot>▶ Бесплатный урок в Telegram</a>
+<a class="btn" href="app.html">Учиться на сайте</a>
+</div>
+<p>Первые 5 уроков бесплатно · Без рекламы и подписки</p>
+</div>
+<div class="card" aria-label="Пример задания">
+<p>Урок 5 · задание 2 из 8</p>
+<p class="ar center" dir="rtl">تِين</p>
+<p>Что это значит?</p>
+<div class="row"><span class="btn main">инжир</span><span class="btn">дверь</span><span class="btn">свет</span><span class="btn">дом</span></div>
+<p>✅ Верно! Это слово вы собрали из букв сами.</p>
+</div>
+</section>
 
-</body></html>
+<h2>Как проходит неделя</h2>
+<div class="grid">
+<div class="card"><span class="num">1</span><h3>Урок</h3>Пять минут: новые буквы или слова, задания, повторение вслух.</div>
+<div class="card"><span class="num">2</span><h3>Игра</h3>Задание из урока: найти в игре дверь, печь или корову.</div>
+<div class="card"><span class="num">3</span><h3>Проверка</h3>Показали боту QR из игры и прошли тест на слух.</div>
+<div class="card"><span class="num">4</span><h3>Повторение</h3>Забытое слово возвращается через день, три, неделю.</div>
+</div>
+
+<h2 id="course">120 уроков</h2>
+<div class="grid">
+<div class="card"><h3>1–40 · Буквы и чтение</h3>От первой буквы до чтения слов. Начинаем читать с первого урока.</div>
+<div class="card"><h3>41–80 · Называем и описываем</h3>«Это дом», «дом большой», «у меня есть меч», цвета, где что лежит.</div>
+<div class="card"><h3>81–120 · Простые фразы</h3>Числа, просьбы, «я строю», короткие рассказы о доме и ферме.</div>
+</div>
+<p>Каждый десятый урок — повторение. В конце проверка и сертификат.</p>
+
+<h2>Сколько стоит</h2>
+<div class="grid">
+<div class="card"><h3>Бесплатно</h3><p class="price">0 ₽</p><ul class="checks"><li>мод для игры со всеми словами</li><li>первые 5 уроков</li><li>одна проверка слов из игры</li></ul></div>
+<div class="card best"><h3>Всё сразу</h3><p class="price"><span data-site="price"></span> ₽</p><ul class="checks"><li>все 120 уроков и повторение</li><li>тесты на слух без ограничений</li><li>перенос прогресса между мирами</li><li>отчёты и откат для родителя</li></ul><p>Платите один раз. Следующему ребёнку — скидка по одноразовому промокоду.</p></div>
+</div>
+
+<h2>Мод для игры</h2>
+<p>Minecraft Bedrock 1.21.120 и новее: телефон, планшет, Windows.</p>
+<div class="row"><a class="btn main" data-mod download>Скачать мод бесплатно</a><a class="btn" href="guide.html">Как установить</a></div>
+
+<h2 id="parents">Родителям</h2>
+<div class="card"><ul class="checks">
+<li>Спрашиваем только имя или прозвище и возраст.</li>
+<li>Ребёнку младше 14 лет полный доступ открывается с вашего согласия.</li>
+<li>Нет рекламы, чатов между пользователями и покупок внутри игры.</li>
+<li>Вы видите пройденные уроки и выученные слова, можете вернуть прежнее сохранение.</li>
+<li>Напоминания выключены, пока их не включат. Все данные удаляются одной кнопкой.</li>
+</ul></div>
+
+<h2>Вопросы</h2>
+<details><summary>Ребёнок не знает ни одной арабской буквы. Подойдёт?</summary><p>Да. Курс начинается с первой буквы и чтения справа налево.</p></details>
+<details><summary>Заменит ли это учителя?</summary><p>Нет. Здесь учатся узнавать, читать и строить простые фразы. Произношение лучше проверять с учителем.</p></details>
+<details><summary>Нужен ли Telegram?</summary><p>Нет. На сайте можно войти по почте. Через Telegram удобнее: там работают камера и напоминания.</p></details>
+<details><summary>Можно без Minecraft?</summary><p>Да, уроки проходятся и без игры. Игра нужна для заданий и проверки слов из мира.</p></details>
+<details><summary>Как вернуть деньги?</summary><p>Напишите в поддержку. Порядок описан в <a href="oferta.html">оферте</a>.</p></details>
+
+<div class="card cta"><h3>Начните с одного урока</h3><p>Пять минут, и первые арабские слова прочитаны.</p><div class="row"><a class="btn gold" data-bot>Открыть бота</a><a class="btn" href="app.html">На сайте</a></div></div>
+</main>
+<footer>
+<p>Не официальный продукт Minecraft. Не одобрен Mojang или Microsoft и не связан с ними.</p>
+<p><span data-if="seller">Исполнитель: <span data-site="seller"></span><span data-if="inn">, ИНН <span data-site="inn"></span></span>. </span>Поддержка: <span data-site="support"></span></p>
+<p><a href="oferta.html">Оферта</a> · <a href="privacy.html">Политика обработки данных</a> · <a href="consent.html">Согласие</a></p>
+<p><span class="age">0+</span></p>
+</footer>
+</div>
+<script src="config.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

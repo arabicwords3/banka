@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://telegram.org; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; style-src 'self'; media-src 'self'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<title>Кабинет — Арабские слова</title>
+<meta name="description" content="Уроки, тесты и прогресс.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap narrow">
+<header class="top"><img src="logo.svg" alt=""><b><a href="./">Арабские слова</a></b><button class="btn" id="logout" hidden>Выйти</button></header>
+<p id="status" role="status"></p>
+<div id="login" hidden>
+<form id="tgForm" class="card">
+<h3>Вход через Telegram</h3><p>Откройте бота и нажмите «Запустить». Он пришлёт ссылку для входа и код.</p>
+<div class="row"><a class="btn gold" data-bot="login" target="_blank" rel="noopener">✈️ Открыть бота</a></div>
+<input id="tgCode" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" required placeholder="Код из бота" aria-label="Код из бота">
+<div class="row"><button class="btn main">Войти</button></div>
+</form>
+<form id="emailForm" class="card">
+<h3>Вход по почте</h3><p>Пришлём код из шести цифр. Пароль не нужен.</p>
+<input id="email" type="email" autocomplete="email" required placeholder="Ваша почта" aria-label="Ваша почта">
+<div class="row"><button class="btn main">Получить код</button></div>
+</form>
+<p>Входя, вы соглашаетесь на обработку данных для входа: <a href="consent.html">согласие</a>, <a href="privacy.html">политика</a>.</p>
+</div>
+<form id="codeForm" class="card" hidden>
+<h3>Код из письма</h3>
+<input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required aria-label="Код из письма">
+<div class="row"><button class="btn main">Войти</button><button class="btn" type="button" id="back">Назад</button></div>
+</form>
+<div id="chat" hidden>
+<div id="scanner" class="card" hidden><p>В игре: книжка настроек → Прогресс → Показать QR.</p><div class="row">
+<label class="btn main">📷 Сфотографировать QR<input type="file" accept="image/*" capture="environment"></label>
+<label class="btn">🖼 Выбрать снимок<input type="file" accept="image/*"></label>
+</div><button class="btn" type="button" id="closeScanner">Закрыть</button></div>
+<div id="feed" aria-live="polite"></div>
+<div class="dock"><div class="wrap narrow"><form id="say">
+<button class="btn" type="button" id="menu">Меню</button>
+<input id="text" type="text" maxlength="200" placeholder="Напишите ответ" aria-label="Напишите ответ">
+<button class="btn main" aria-label="Отправить">→</button>
+</form></div></div>
+</div>
+</div>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" crossorigin="anonymous" integrity="sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx"></script>
+<script src="qr.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
