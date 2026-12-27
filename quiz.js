@@ -1,10 +1,12 @@
-// Проверка слов и повторение: картинка и четыре слова с озвучкой. Открывается из бота, из кабинета и из уроков.
+// Проверка слов, повторение и итоговая проверка курса. Открывается из бота, из кабинета и из уроков.
+// В итоговой четыре вида заданий: картинка, чтение, слух и сборка слова из букв.
 // Все вопросы приходят сразу, поэтому между ними ждать не нужно; ответы уходят в конце.
 // Без входа повторяются слова уроков, пройденных на этом устройстве (из lessons.js).
 const tg = window.Telegram && window.Telegram.WebApp;
 const inTelegram = Boolean(tg && tg.initData);
 const token = localStorage.getItem("arwords-token");
-const mode = new URLSearchParams(location.search).get("mode") === "repeat" ? "repeat" : "test";
+const wanted = new URLSearchParams(location.search).get("mode");
+const mode = wanted === "repeat" || wanted === "final" ? wanted : "test";
 const box = document.getElementById("quiz");
 const player = new Audio();
 
@@ -81,9 +83,16 @@ const shuffled = (list) => {
   }
   return copy;
 };
-const lessonLink = () => {
-  const el = make("a", "btn main", "📚 К урокам");
-  el.href = "lessons.html";
+const link = (text, href) => {
+  const el = make("a", "btn main", text);
+  el.href = href;
+  return el;
+};
+const lessonLink = () => link("📚 К урокам", "lessons.html");
+const arabic = (tag, className, text) => {
+  const el = make(tag, className, text);
+  el.lang = "ar";
+  el.dir = "rtl";
   return el;
 };
 
@@ -121,6 +130,7 @@ async function start() {
   let data;
   try { data = await call({ do: "start", mode }); }
   catch { return offline(start); }
+  if (data.error === "locked") return message("🔒 Итоговая проверка входит в полный доступ.", link("💳 Открыть все уроки", "app.html?do=offer"));
   if (!data.ok || data.empty) {
     const own = local(); // в кабинете ещё пусто, а на этом устройстве уроки уже пройдены
     if (own) return run({ ...own, signed: data.ok });
@@ -137,13 +147,66 @@ function run(data) {
   const answers = data.questions.map(() => ({}));
   let shown = 0;
 
+  const final = data.mode === "final";
+
+  // задание «собери слово»: буквы (или слова фразы) нажимаются по порядку, справа налево
+  function build(question, n, title) {
+    const picked = [];
+    const line = arabic("div", "ar huge", "…");
+    const tray = arabic("div", "tiles");
+    const check = action("✅ Это оно", "gold wide", () => done(picked.map((k) => question.tokens[k]).join(" ")));
+    const update = () => {
+      line.textContent = picked.map((k) => question.tokens[k]).join(question.phrase ? " " : "") || "…";
+      check.disabled = picked.length !== question.tokens.length;
+    };
+    const tiles = question.tokens.map((token, k) => {
+      const tile = action(token, "tile ar", () => {
+        picked.push(k);
+        tile.disabled = true;
+        tile.classList.add("used");
+        update();
+      });
+      return tile;
+    });
+    tray.append(...tiles);
+    const erase = action("⌫ Стереть", "small", () => {
+      picked.length = 0;
+      for (const tile of tiles) { tile.disabled = false; tile.classList.remove("used"); }
+      update();
+    });
+    const skip = action("Не знаю", "small", () => done(null));
+    const buttons = row(erase, skip);
+
+    function done(value) {
+      answers[n].first = value;
+      const right = value === question.answer;
+      line.textContent = question.ar;
+      tray.remove();
+      buttons.remove();
+      check.replaceWith(make("p", "big", right ? "✅ Верно!" : "Почти! Вот правильный ответ."), action("Дальше →", "main wide", next));
+      play(question.parts, question.ar);
+    }
+
+    const picture = question.picture ? make("img", "quiz-picture") : question.emoji ? make("div", "emoji-big", question.emoji) : null;
+    if (question.picture) {
+      picture.src = "pictures/" + encodeURIComponent(question.picture) + ".png";
+      picture.alt = "";
+    }
+    screen(make("p", "step", title), picture, make("p", "picture-name", question.ru),
+      make("p", "hint", question.phrase ? "Расставь слова по порядку, начинай справа." : "Собери слово по буквам, начинай справа."),
+      line, tray, buttons, check);
+    update();
+  }
+
   function next() {
     const item = queue.shift();
     if (!item) return finish();
     const view = item.second ? item.question.again : item.question;
+    const type = item.question.type || "look";
     let picked = null;
 
-    const title = item.second ? "Ещё раз это слово" : ++shown + " из " + data.questions.length;
+    const title = item.second ? "Ещё раз это слово" : (final ? "Итоговая проверка: " : "") + ++shown + " из " + data.questions.length;
+    if (type === "build") return build(item.question, item.n, title);
     const emoji = !item.question.picture && item.question.emoji;
     const picture = item.question.picture ? make("img", "quiz-picture") : emoji ? make("div", "emoji-big", emoji) : make("p", "big", item.question.ru);
     if (item.question.picture) {
@@ -154,36 +217,47 @@ function run(data) {
     // русское название под картинкой
     const name = item.question.picture || emoji ? make("p", "picture-name", item.question.ru) : null;
 
-    const confirm = action("✅ Это оно", "gold wide", () => {
+    // варианты по-арабски звучат при нажатии, варианты по-русски (чтение и слух) — без звука
+    const sound = (option) => option.ar && play(option.parts, option.ar);
+    function done() {
       const right = picked === view.correct;
       answers[item.n][item.second ? "again" : "first"] = picked;
       cards.forEach((card, k) => {
-        card.onclick = () => play(view.options[k].parts, view.options[k].ar); // после ответа карточки только звучат
+        card.onclick = () => sound(view.options[k]); // после ответа карточки только звучат
         if (k === view.correct) card.classList.add("right");
         else if (k === picked) card.classList.add("wrong");
       });
       if (!right && !item.second && !item.question.once) queue.push({ ...item, second: true });
       const answer = make("p", "big", right ? "✅ Верно!" : "Почти! Вот правильное слово.");
       confirm.replaceWith(answer, action("Дальше →", "main wide", next));
-      if (!right) play(view.options[view.correct].parts, view.options[view.correct].ar);
-    });
+      skip?.remove();
+      if (type === "listen") answer.after(arabic("p", "ar huge", item.question.ar));
+      if (!right) sound(view.options[view.correct]);
+    }
+    const confirm = action("✅ Это оно", "gold wide", done);
     confirm.disabled = true;
+    const skip = final ? row(action("Не знаю", "small", done)) : null;
 
     const cards = view.options.map((option, k) => {
       const card = action("", "answer", () => {
         picked = k;
         cards.forEach((other) => other.classList.toggle("picked", other === card));
         confirm.disabled = false;
-        play(option.parts, option.ar);
+        sound(option);
       });
-      const word = make("span", "ar", option.ar);
-      word.dir = "rtl";
-      card.append(word, make("span", "sound", "🔊"));
+      if (option.ar) card.append(arabic("span", "ar", option.ar), make("span", "sound", "🔊"));
+      else card.append(make("span", "meaning-option", option.ru));
       return card;
     });
     const grid = make("div", "answers");
     grid.append(...cards);
-    screen(make("p", "step", title), picture, name, make("p", "hint", "Нажимай на слова и слушай. Выбери верное."), grid, confirm);
+
+    const listen = () => play(item.question.parts, item.question.ar);
+    const prompt = type === "read" ? [arabic("p", "ar huge", item.question.ar), make("p", "hint", "Прочитай. Что это значит?")]
+      : type === "listen" ? [row(action("🔊 Послушать ещё раз", "gold", listen)), make("p", "hint", "Что ты слышишь?")]
+        : [picture, name, make("p", "hint", "Нажимай на слова и слушай. Выбери верное.")];
+    screen(make("p", "step", title), ...prompt, grid, confirm, skip);
+    if (type === "listen") listen();
   }
 
   async function finish() {
@@ -207,6 +281,16 @@ function run(data) {
 }
 
 function results(result) {
+  if (result.final) {
+    const passed = Boolean(result.certificate);
+    return screen(
+      make("p", "big", passed ? "🎓 Поздравляем! Курс пройден." : "Почти получилось!"),
+      make("p", "", "Верно " + result.right + " из " + result.total + (passed ? "." : ". Для сертификата нужно " + result.need + ".")),
+      passed ? row(link("🎓 Открыть сертификат", result.certificate))
+        : row(action("↻ Ещё раз", "main", start), link("🔁 Повторить слова", "quiz.html?mode=repeat")),
+      row(leaveButton()),
+    );
+  }
   const items = [
     make("p", "big", "🎉 Верно " + result.right + " из " + result.total + (result.saved ? ", со второй попытки ещё " + result.saved : "")),
     result.wrong.length ? make("p", "", "Эти слова ещё встретятся в игре: " + result.wrong.join(", ") + ".") : null,

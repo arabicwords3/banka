@@ -214,3 +214,5 @@ body.busy .loading { display:flex; align-items:center; gap:14px; position:fixed;
 .form.on { outline:5px solid var(--sand); }
 /* длинное арабское слово в кнопке ответа */
 .btn.opt.long { font-size:clamp(30px,9vw,52px); padding-inline:4px; }
+/* варианты по-русски в итоговой проверке */
+.meaning-option { font-size:clamp(17px,5.4vw,23px); font-weight:800; overflow-wrap:anywhere; }

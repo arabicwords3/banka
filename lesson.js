@@ -530,8 +530,8 @@ function finish() {
   const share = asked ? stars / asked : 1;
   const prize = share >= 0.8 ? "⭐⭐⭐" : share >= 0.5 ? "⭐⭐" : "⭐";
   const task = make("p", "task");
-  const following = lesson.final
-    ? link("🎓 Итоговая проверка в кабинете", "main big-button", "app.html")
+  const following = number + 1 === window.LESSONS.titles.length
+    ? link("🎓 Итоговая проверка", "main big-button", "quiz.html?mode=final")
     : link("Урок " + (number + 1) + " ➜", "main big-button", "lesson.html?n=" + (number + 1));
   // дальше платный урок: предложить следующий бесплатный
   const free = window.LESSONS.free;
@@ -607,6 +607,8 @@ function begin(data) {
 async function start() {
   const card = window.LESSONS.cards[n];
   if (number < 1 || number > window.LESSONS.titles.length) return message("Такого урока нет.");
+  // последний урок — итоговая проверка, у неё своя страница
+  if (number === window.LESSONS.titles.length) return location.replace("quiz.html?mode=final");
   if (card) return begin(card);
   const locked = () => message("🔒 Урок " + number + " входит в полный доступ.",
     inTelegram ? link("💳 Открыть все уроки", "main", "app.html?do=offer") : link("Войти в кабинет", "main", "app.html"));
