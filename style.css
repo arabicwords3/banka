@@ -164,7 +164,7 @@ body.busy .loading { display:flex; align-items:center; gap:14px; position:fixed;
 .options.pictures { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .btn.opt.picture { flex-direction:column; gap:6px; padding:10px; line-height:1.2; }
 .btn.opt.picture .lesson-picture { width:min(100%,150px); }
-.btn.opt.picture .picture-name { font-size:24px; }
+.btn.opt.picture .picture-name { font-size:clamp(17px,6vw,24px); overflow-wrap:anywhere; }
 .signs.shapes .sign { flex:1 1 130px; }
 .signs.shapes.n3 .sign { flex:1 1 90px; }
 .board.still { text-align:center; }
@@ -204,3 +204,13 @@ body.busy .loading { display:flex; align-items:center; gap:14px; position:fixed;
 .check-qr { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; }
 .check-qr figure { margin:0; text-align:center; }
 .check-qr img { width:100%; max-width:340px; height:auto; background:#fff; image-rendering:pixelated; }
+/* три места буквы и три слога: всегда в один ряд, подписи не вылезают из карточки */
+.signs.shapes.n3 { flex-wrap:nowrap; gap:8px; }
+.signs.shapes.n3 .sign { flex:1 1 0; min-width:0; padding:4px 2px 8px; }
+.signs.shapes.n3 .sign .ar { font-size:clamp(52px,17vw,76px); }
+.signs.shapes.n3 .sign b { font-size:clamp(15px,4.6vw,24px); }
+/* карточка ещё не названа голосом */
+.later { visibility:hidden; }
+.form.on { outline:5px solid var(--sand); }
+/* длинное арабское слово в кнопке ответа */
+.btn.opt.long { font-size:clamp(30px,9vw,52px); padding-inline:4px; }

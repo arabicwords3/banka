@@ -46,7 +46,8 @@ const clusters = (text) => text.match(/[^\u064B-\u0652\u0670][\u064B-\u0652\u067
 const player = new Audio();
 let ticks, turn = 0; // новый звук обрывает прошлую цепочку
 const voiceFor = (lang) => window.speechSynthesis?.getVoices().find((voice) => voice.lang.startsWith(lang));
-const isArabic = (text) => /[\u0600-\u06FF]/.test(text);
+// русская фраза с арабским словом внутри читается русским голосом
+const isArabic = (text) => /[\u0600-\u06FF]/.test(text) && !/[а-яё]/i.test(text);
 voiceFor("ar"); // список голосов загружается не сразу
 
 // щелчок печатающей машинки: «чик»
@@ -68,7 +69,9 @@ function tick() {
 const spare = (item) => (!item.sound && window.TEMP_VOICE?.[item.ar]) || "";
 const canSay = (item) => Boolean(item.sound || spare(item) || voiceFor(isArabic(item.ar) ? "ar" : "ru"));
 
+let release; // оборванный звук тоже должен «закончиться», иначе цепочка повиснет
 const playFile = (url) => new Promise((done) => {
+  release = done;
   player.onended = done;
   player.onerror = done;
   player.src = url;
@@ -90,10 +93,11 @@ const speak = (text) => new Promise((done) => {
 function hush() {
   turn++;
   player.pause();
+  release?.();
   window.speechSynthesis?.cancel();
 }
 
-// сказать по очереди, например название буквы и «в начале»; started(i) подсвечивает то, что звучит
+// сказать по очереди; started(i) подсвечивает то, что звучит. Вернёт false, если перебили
 async function sayAll(list, started) {
   hush();
   const mine = turn;
@@ -104,13 +108,15 @@ async function sayAll(list, started) {
     started?.(i);
     if (!files.length) await speak(item.ar);
     for (const file of files) {
-      if (mine !== turn) return;
+      if (mine !== turn) return false;
       await playFile(file);
     }
-    if (mine !== turn) return;
+    if (mine !== turn) return false;
   }
+  return true;
 }
 const say = (item) => sayAll([item]);
+const tell = (item) => item && say(item); // в старых данных какой-то фразы может не быть
 const speaker = (item, text = "🔊 Послушать") => (canSay(item) ? action(text, "gold", () => say(item)) : null);
 
 // ---------- печать ----------
@@ -174,7 +180,7 @@ function cover() {
 }
 
 // первый урок: чем письмо отличается от русского
-function directions() {
+const directions = (step) => () => {
   const russian = board("ru", false), arabic = board("word");
   const next = forward();
   screen(
@@ -184,22 +190,45 @@ function directions() {
     row(action("↻ Ещё раз", "", () => slides[current]())),
     foot(next),
   );
-  type(russian.typed, "мама").then((done) => done && wait(500)).then(() => type(arabic.typed, "مَامَا", 600));
+  const here = screenNumber, [first, second] = step.say || [];
+  Promise.all([tell(first), type(russian.typed, "мама")]).then(async () => {
+    await wait(500);
+    if (here !== screenNumber) return;
+    tell(second);
+    type(arabic.typed, "مَامَا", 600);
+  });
+};
+
+// карточки появляются по одной, вместе со своей фразой; pairs: [фраза, карточка или null]
+function unfold(pairs, cards, whole = true) {
+  sayAll(pairs.map(([item]) => item), (i) => {
+    const card = pairs[i][1];
+    card?.classList.remove("later");
+    for (const other of cards) other.classList.toggle("on", other === card);
+  }).then((done) => {
+    if (done || whole) for (const card of cards) card.classList.remove("later");
+    if (done) for (const card of cards) card.classList.remove("on");
+  });
 }
+const hidden = calm ? "" : " later";
 
 const letterSlide = (entry) => () => {
   const big = board("giant");
-  const forms = entry.joins
-    ? [["в начале", entry.letter + "ـ"], ["в середине", "ـ" + entry.letter + "ـ"], ["в конце", "ـ" + entry.letter]]
-    : [["отдельно", entry.letter], ["в конце", "ـ" + entry.letter]];
+  const forms = entry.forms || [];
   const shelf = make("div", "forms");
-  const tiles = forms.map(([name, shape]) => {
-    const tile = make("div", "form reveal");
-    const sign = make("div", "ar form-sign", shape);
+  const tiles = forms.map((form) => {
+    const tile = make("div", "form" + hidden);
+    const sign = make("div", "ar form-sign", form.ar);
     sign.lang = "ar";
-    tile.append(sign, make("div", "", name));
+    tile.append(sign, make("div", "", form.label));
+    tile.onclick = () => unfold(form.say.map((item) => [item, tile]), tiles, false);
     return tile;
   });
+  const story = () => unfold([
+    ...(entry.intro ? [[entry.intro, null]] : []),
+    ...forms.flatMap((form, i) => form.say.map((item) => [item, tiles[i]])),
+    ...(entry.after ? [[entry.after, null]] : []),
+  ], tiles);
   shelf.dir = "rtl";
   shelf.append(...tiles);
   // название буквы: запись, а пока её нет — арабский голос этого устройства
@@ -221,18 +250,11 @@ const letterSlide = (entry) => () => {
     hear,
     shelf,
     entry.joins ? null : make("p", "", "Эта буква не держится за следующую."),
+    row(action("🔊 Всё по очереди", "gold", story)),
     foot(forward()),
   );
-  const here = screenNumber;
-  if (entry.name && canSay(spoken)) say(spoken);
-  type(big.typed, entry.letter).then(async () => {
-    for (const tile of tiles) {
-      await wait(calm ? 0 : 550);
-      if (here !== screenNumber) return;
-      tile.classList.add("on");
-      tick();
-    }
-  });
+  story();
+  type(big.typed, entry.letter);
 };
 
 // арабские куски внутри русской строки — крупнее, чтобы значки читались
@@ -272,8 +294,12 @@ function rules() {
     }
     if (found.length < 2) bubble.append(mixed("p", "", line)); // строку из одних значков заменяют карточки
   }
-  screen(make("h2", "", "Запомни"), bubble.childElementCount ? bubble : null, signs.childElementCount ? signs : null, foot(forward()));
-  if (heard.length) sayAll(heard.map((one) => one.item), (i) => heard.forEach((one, k) => one.card.classList.toggle("on", k === i)));
+  // сначала объяснение целиком, потом значки по очереди
+  const explain = lesson.explain?.ar ? lesson.explain : null;
+  const story = () => unfold([...(explain ? [[explain, null]] : []), ...heard.map((one) => [one.item, one.card])], heard.map((one) => one.card));
+  screen(make("h2", "", "Запомни"), bubble.childElementCount ? bubble : null, signs.childElementCount ? signs : null,
+    explain || heard.length ? row(action("🔊 Ещё раз", "gold", story)) : null, foot(forward()));
+  if (explain || heard.length) story();
 }
 
 function pictureOf(item) {
@@ -286,7 +312,8 @@ function pictureOf(item) {
   return item.emoji ? make("div", "emoji-big", item.emoji) : null;
 }
 
-const wordSlide = (item, phrase) => () => {
+// читает сам ребёнок: голос и перевод открываются только после его попытки
+const wordSlide = (item, phrase, first) => () => {
   // чем короче слово, тем крупнее: слоги и короткие слова — во всю доску
   const length = clusters(item.ar).length;
   const written = board(phrase ? "phrase" : length <= 3 ? "word short" : length <= 6 ? "word" : "word long");
@@ -295,23 +322,22 @@ const wordSlide = (item, phrase) => () => {
     item.read ? make("div", "read", "«" + item.read + "»") : "",
     make("div", "ru-meaning", item.ru),
   );
-  const show = () => {
-    meaning.classList.remove("on");
-    type(written.typed, item.ar, phrase ? 260 : 480).then((done) => {
-      if (!done) return;
-      meaning.classList.add("on");
-      say(item);
-    });
+  const show = () => type(written.typed, item.ar, phrase ? 260 : 480);
+  const check = () => {
+    meaning.classList.add("on");
+    if (canSay(item)) say(item);
   };
   screen(
     pictureOf(item),
     arrow(true),
     written.el,
+    make("p", "hint", "Прочитай сам, потом проверь себя"),
     meaning,
-    row(action("↻ Напечатать", "", show), speaker(item)),
+    row(action("↻ Напечатать", "", show), action("🔊 Проверить себя", "gold", check)),
     foot(forward()),
   );
   show();
+  if (first) tell(lesson.voice?.read);
 };
 
 // найди слово: картинка и перевод, ответ — арабское слово
@@ -336,9 +362,13 @@ const findSlide = (item, pool) => () => {
       next.hidden = false;
     });
     el.lang = "ar";
+    if (clusters(option.ar).length > 3) el.classList.add("long");
     options.append(el);
   }
-  screen(make("h2", "", "Найди слово"), pictureOf(item), mixed("p", "target", item.ru), options, foot(next));
+  const ask = () => sayAll([item.task, item].filter(Boolean)); // «Найди слово», а следом само слово
+  screen(make("h2", "", "Найди слово"), pictureOf(item), mixed("p", "target", item.ru),
+    canSay(item) ? row(action("🔊 Ещё раз", "gold", ask)) : null, options, foot(next));
+  ask();
 };
 
 // напиши сам: буквы нажимаются по порядку, и слово растёт справа налево
@@ -382,6 +412,7 @@ const writeSlide = (item) => () => {
   model.dir = "rtl";
   screen(make("h2", "", "Напиши сам"), make("p", "", item.ru + " — начинай справа"), model, arrow(true), written.el, tray, foot(next));
   glow();
+  tell(lesson.voice?.write);
 };
 
 // ---------- уроки 1–70: слушай и находи ----------
@@ -407,7 +438,7 @@ const meetStep = (step) => () => {
     row(speaker(word)),
     foot(forward()),
   );
-  say(word);
+  sayAll([step.lead, word].filter(Boolean));
   type(written.typed, word.ar, 260).then((done) => {
     if (!done) return;
     written.el.querySelector(".caret").remove(); // слово дописано
@@ -430,8 +461,8 @@ const formsStep = (step) => () => {
   shelf.classList.add("n" + step.forms.length); // три слога в ряд, четыре формы по две
   shelf.dir = "rtl";
   const cards = step.forms.map((form) => {
-    const card = action("", "", () => play([form]));
-    card.className = "sign";
+    const card = action("", "", () => unfold(form.say.map((item) => [item, card]), cards, false));
+    card.className = "sign" + hidden;
     const shape = make("div", "ar", form.ar);
     shape.lang = "ar";
     const label = make("b", "", form.label);
@@ -439,22 +470,19 @@ const formsStep = (step) => () => {
     card.append(shape, label);
     return card;
   });
-  const play = (forms) => sayAll(forms.flatMap((form) => form.say), (i) => {
-    let from = 0;
-    for (const form of forms) {
-      const card = cards[step.forms.indexOf(form)];
-      card.classList.toggle("on", i >= from && i < from + form.say.length);
-      from += form.say.length;
-    }
-  });
+  const story = () => unfold([
+    ...(step.lead ? [[step.lead, null]] : []),
+    ...step.forms.flatMap((form, i) => form.say.map((item) => [item, cards[i]])),
+    ...(step.after ? [[step.after, null]] : []),
+  ], cards);
   shelf.append(...cards);
   screen(
     make("h2", "", step.heading), arrow(true), shelf,
     step.note ? make("p", "", step.note) : null,
-    row(action("🔊 Всё по очереди", "gold", () => play(step.forms))),
+    row(action("🔊 Всё по очереди", "gold", story)),
     foot(forward()),
   );
-  play(step.forms);
+  story();
 };
 
 // услышал — нашёл. Первый вариант в данных верный; ошибся — задание вернётся в конце урока
@@ -477,7 +505,7 @@ const findStep = (step, repeat) => () => {
       if (!missed && !repeat) stars++;
       if (missed && !repeat) slides.splice(slides.length - 1, 0, findStep(step, true));
       next.hidden = false;
-      say(step.say[0]);
+      say(step.done || step.say[step.say.length - 1]);
     });
     if (option.ar) el.lang = "ar";
     else {
@@ -496,8 +524,7 @@ const findStep = (step, repeat) => () => {
   sayAll(step.say);
 };
 
-const stepSlide = (step) => (step.type === "directions" ? directions
-  : { meet: meetStep, show: showStep, forms: formsStep, find: findStep }[step.type](step));
+const stepSlide = (step) => ({ directions, meet: meetStep, show: showStep, forms: formsStep, find: findStep }[step.type](step));
 
 function finish() {
   const share = asked ? stars / asked : 1;
@@ -520,6 +547,7 @@ function finish() {
     row(link("🔁 Повторить слова", "small", "quiz.html?mode=repeat")),
     row(action("↻ Ещё раз", "small", () => { current = 0; stars = 0; slides[0](); }), link("Все уроки", "small", "lessons.html")),
   );
+  tell(lesson.voice?.praise);
   remember(task);
 }
 
@@ -566,8 +594,8 @@ function begin(data) {
     cover,
     ...lesson.letters.map(letterSlide),
     ...(lesson.text ? [rules] : []),
-    ...lesson.words.map((item) => wordSlide(item, false)),
-    ...lesson.phrases.map((item) => wordSlide(item, true)),
+    ...lesson.words.map((item, i) => wordSlide(item, false, i === 0)),
+    ...lesson.phrases.map((item, i) => wordSlide(item, true, i === 0 && !lesson.words.length)),
     ...find.map((item) => findSlide(item, all.length > 2 ? unique : all)),
     ...write.map(writeSlide),
     finish,
