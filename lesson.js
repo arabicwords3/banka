@@ -434,11 +434,10 @@ const meetStep = (step) => () => {
     pictureOf(word),
     written.el,
     make("div", "ru-meaning", word.ru),
-    make("p", "hint", "Послушай и скажи вслух"),
     row(speaker(word)),
     foot(forward()),
   );
-  sayAll([step.lead, word].filter(Boolean));
+  sayAll([word]);
   type(written.typed, word.ar, 260).then((done) => {
     if (!done) return;
     written.el.querySelector(".caret").remove(); // слово дописано
