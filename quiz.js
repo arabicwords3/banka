@@ -27,36 +27,49 @@ const row = (...items) => {
   el.append(...items.filter(Boolean));
   return el;
 };
+let screens = 0;
 const screen = (...items) => {
+  screens++;
   box.replaceChildren(...items.filter(Boolean));
   window.scrollTo(0, 0);
 };
 
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+let release; // прерванный звук тоже считается законченным
+// вернёт обещание, которое выполнится, когда всё отзвучит
 function play(parts, text) {
+  release?.();
+  const over = new Promise((done) => { release = done; });
+  const end = release;
   // при проверке на своём компьютере есть временные громкие записи
   const spare = !parts.length && window.TEMP_VOICE?.[text];
   if (spare) {
-    player.onended = null;
+    player.onended = player.onerror = end;
     player.src = spare;
-    return player.play().catch(() => {});
+    player.play().catch(end);
+    return over;
   }
   // записи нет: читает арабский голос самого устройства, если он есть
   if (!parts.length) {
     const voice = window.speechSynthesis?.getVoices().find((one) => one.lang.startsWith("ar"));
-    if (!voice) return;
+    if (!voice) { end(); return over; }
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.voice = voice;
+    utterance.onend = utterance.onerror = end;
     speechSynthesis.cancel();
-    return speechSynthesis.speak(utterance);
+    speechSynthesis.speak(utterance);
+    return over;
   }
   let next = 0;
+  player.onerror = end;
   player.onended = () => {
-    if (next >= parts.length) return;
+    if (next >= parts.length) return end();
     const part = parts[next++];
     player.src = "sounds/" + encodeURIComponent(part) + (part.startsWith("u") ? ".mp3" : ".ogg");
-    player.play().catch(() => {});
+    player.play().catch(end);
   };
   player.onended();
+  return over;
 }
 
 async function call(quiz) {
@@ -71,7 +84,7 @@ async function call(quiz) {
 }
 
 const leave = () => (inTelegram ? tg.close() : location.assign("app.html"));
-const leaveButton = (className = "") => action(inTelegram ? "Вернуться в бота" : "В кабинет", className, leave);
+const leaveButton = (className = "") => action(inTelegram ? "Вернуться в бота" : "На главный экран", className, leave);
 const message = (text, ...buttons) => screen(make("p", "big", text), row(...buttons, leaveButton()));
 const offline = (again) => message("Нет связи. Проверьте интернет.", action("Попробовать ещё раз", "main", again));
 
@@ -125,7 +138,7 @@ async function start() {
     if (own) return run(own);
     return mode === "repeat"
       ? message("Сначала пройдите урок: потом его слова появятся здесь.", lessonLink())
-      : message("Откройте эту страницу кнопкой из бота или сначала войдите в кабинет.");
+      : message("Откройте эту страницу кнопкой из бота или сначала войдите.");
   }
   let data;
   try { data = await call({ do: "start", mode }); }
@@ -134,7 +147,7 @@ async function start() {
   if (!data.ok || data.empty) {
     const own = local(); // в кабинете ещё пусто, а на этом устройстве уроки уже пройдены
     if (own) return run({ ...own, signed: data.ok });
-    if (!data.ok) return message(data.error === "login" ? "Войдите в кабинет ещё раз." : data.error);
+    if (!data.ok) return message(data.error === "login" ? "Войдите ещё раз на вкладке «Я»." : data.error);
     return data.mode === "repeat"
       ? message("Повторять пока нечего. Пройдите урок.", lessonLink())
       : message("Проверять пока нечего. Отсканируйте QR из игры.");
@@ -148,6 +161,13 @@ function run(data) {
   let shown = 0;
 
   const final = data.mode === "final";
+
+  // после ответа следующий вопрос открывается сам; после ошибки дольше виден правильный ответ
+  async function advance(sound, right) {
+    const here = screens;
+    await Promise.all([Promise.race([sound, wait(6000)]), wait(right ? 1200 : 2800)]);
+    if (here === screens) next();
+  }
 
   // задание «собери слово»: буквы (или слова фразы) нажимаются по порядку, справа налево
   function build(question, n, title) {
@@ -183,8 +203,8 @@ function run(data) {
       line.textContent = question.ar;
       tray.remove();
       buttons.remove();
-      check.replaceWith(make("p", "big", right ? "✅ Верно!" : "Почти! Вот правильный ответ."), action("Дальше →", "main wide", next));
-      play(question.parts, question.ar);
+      check.replaceWith(make("p", "big", right ? "✅ Верно!" : "Почти! Вот правильный ответ."));
+      advance(play(question.parts, question.ar), right);
     }
 
     const picture = question.picture ? make("img", "quiz-picture") : question.emoji ? make("div", "emoji-big", question.emoji) : null;
@@ -229,10 +249,12 @@ function run(data) {
       });
       if (!right && !item.second && !item.question.once) queue.push({ ...item, second: true });
       const answer = make("p", "big", right ? "✅ Верно!" : "Почти! Вот правильное слово.");
-      confirm.replaceWith(answer, action("Дальше →", "main wide", next));
+      confirm.replaceWith(answer);
       skip?.remove();
       if (type === "listen") answer.after(arabic("p", "ar huge", item.question.ar));
-      if (!right) sound(view.options[view.correct]);
+      // звучит верное слово; в «чтении» варианты русские, поэтому звучит само слово из вопроса
+      const word = view.options[view.correct].ar ? view.options[view.correct] : item.question;
+      advance(play(word.parts || [], word.ar), right);
     }
     const confirm = action("✅ Это оно", "gold wide", done);
     confirm.disabled = true;
@@ -266,7 +288,7 @@ function run(data) {
       const score = answers.filter((answer, n) => answer.first === data.questions[n].correct).length;
       return screen(
         make("p", "big", "🎉 Верно " + score + " из " + data.questions.length),
-        data.signed ? null : make("p", "", "Чтобы слова повторялись по расписанию и не забывались, войдите в кабинет."),
+        data.signed ? null : make("p", "", "Чтобы слова повторялись по расписанию и не забывались, войдите на вкладке «Я»."),
         row(action("↻ Ещё раз", "main", start), lessonLink()),
       );
     }
@@ -286,7 +308,7 @@ function results(result) {
     return screen(
       make("p", "big", passed ? "🎓 Поздравляем! Курс пройден." : "Почти получилось!"),
       make("p", "", "Верно " + result.right + " из " + result.total + (passed ? "." : ". Для сертификата нужно " + result.need + ".")),
-      passed ? row(link("🎓 Открыть сертификат", result.certificate))
+      passed ? row(link("🎓 Открыть сертификат", result.certificate.replace(/^.*\//, "")))
         : row(action("↻ Ещё раз", "main", start), link("🔁 Повторить слова", "quiz.html?mode=repeat")),
       row(leaveButton()),
     );
@@ -297,7 +319,7 @@ function results(result) {
     result.tomorrow?.length ? make("p", "", "Эти слова спрошу ещё раз завтра: " + result.tomorrow.join(", ") + ".") : null,
   ];
   if (result.trial) {
-    items.push(make("p", "", "Это была бесплатная проверка. Полный доступ за " + result.price + " открывается в боте или в кабинете."));
+    items.push(make("p", "", "Это была бесплатная проверка. Полный доступ за " + result.price + " открывается на вкладке «Я»."));
   } else if (result.left && mode === "test") {
     items.push(make("p", "", "Осталось проверить: " + result.left + ". Передохни и продолжай."), row(action("Продолжить", "main", start)));
   } else if (result.repeat && !result.code) {

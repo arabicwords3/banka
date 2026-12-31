@@ -213,6 +213,15 @@ body.busy .loading { display:flex; align-items:center; gap:14px; position:fixed;
 .later { visibility:hidden; }
 .form.on { outline:5px solid var(--sand); }
 /* длинное арабское слово в кнопке ответа */
-.btn.opt.long { font-size:clamp(30px,9vw,52px); padding-inline:4px; }
+.btn.opt.long { grid-column:1/-1; padding-inline:4px; } /* длинное слово встаёт в свой ряд и не мельчает */
 /* варианты по-русски в итоговой проверке */
 .meaning-option { font-size:clamp(17px,5.4vw,23px); font-weight:800; overflow-wrap:anywhere; }
+
+/* «Запомни»: красная рамка, арабское не переносится на другую строку */
+.remember { display:flex; flex-direction:column; gap:12px; padding:10px; border:6px solid #c62828; border-radius:24px; text-align:center; }
+.remember .bubble { box-shadow:none; }
+.remember .inline-ar { white-space:nowrap; }
+.example { display:block; width:100%; padding:4px 8px 10px; background:var(--card); border:3px solid var(--line); border-radius:16px; color:inherit; font:inherit; text-align:center; cursor:pointer; }
+.example .ar { display:block; font-size:clamp(40px,12vw,64px); line-height:1.7; white-space:nowrap; }
+.example .ru { font-size:24px; font-weight:800; line-height:1.25; }
+.example.on { outline:5px solid var(--sand); }

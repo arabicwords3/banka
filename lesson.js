@@ -5,7 +5,7 @@ const inTelegram = Boolean(tg && tg.initData);
 const token = localStorage.getItem("arwords-token");
 const number = Math.floor(Number(new URLSearchParams(location.search).get("n")) || 1);
 const n = number - 1; // в данных уроки считаются с нуля
-const level = n - 70; // номер внутри курса чтения: уроки 71–190
+const level = n - window.LESSONS.spans[7][0]; // номер внутри курса чтения
 const box = document.getElementById("lesson");
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -146,13 +146,43 @@ function board(className, arabic = true) {
   el.append(typed, make("span", "caret"));
   return { el, typed };
 }
+// буква с касрой или с «хвостом» не должна вылезать за доску: ставим рисунок букв по центру.
+// У одной буквы считаем сразу а, и, у, чтобы при смене гласной она не прыгала.
+function center(written, text) {
+  document.fonts?.ready.then(() => {
+    const span = written.typed;
+    if (!span.isConnected || text.includes(" ")) return;
+    const bare = text.replace(/[\u064B-\u0652]/g, "");
+    const variants = bare.length === 1 ? [text, bare + "\u064E", bare + "\u0650", bare + "\u064F"] : [text];
+    const shown = [...span.childNodes], mark = document.createElement("i");
+    mark.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
+    span.replaceChildren(text, mark);
+    const box = written.el.getBoundingClientRect(), base = mark.getBoundingClientRect().top - box.top;
+    span.replaceChildren(...shown);
+    if (box.height > parseFloat(getComputedStyle(written.el).lineHeight) * 1.6) return; // слово в две строки не двигаем
+    const style = getComputedStyle(span), context = document.createElement("canvas").getContext("2d");
+    context.font = style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
+    context.direction = "rtl";
+    let top = Infinity, low = Infinity;
+    for (const one of variants) {
+      const size = context.measureText(one);
+      top = Math.min(top, base - size.actualBoundingBoxAscent);
+      low = Math.min(low, box.height - base - size.actualBoundingBoxDescent);
+    }
+    span.style.position = "relative";
+    span.style.top = (low - top) / 2 + "px";
+  });
+}
 const arrow = (arabic) => make("div", "arrow " + (arabic ? "to-left" : "to-right"), arabic ? "⬅️ пишем справа налево" : "пишем слева направо ➡️");
 
 // ---------- экраны ----------
 let lesson, slides = [], current = 0, stars = 0, asked = 0;
+// вид предыдущего задания: в серии одинаковых «что сделать» звучит только в первом
+let series = "";
 
 function screen(...items) {
   screenNumber++;
+  series = ""; // любой другой экран прерывает серию; задание ставит свой вид после отрисовки
   hush();
   const bar = make("div", "lesson-bar");
   if (current > 0) for (let i = 1; i < slides.length; i++) bar.append(make("i", i <= current ? "on" : ""));
@@ -164,6 +194,12 @@ function screen(...items) {
 const forward = (text = "Дальше ➜") => action(text, "main big-button", () => { current++; slides[current](); });
 const backward = () => (current > 1 ? action("← Назад", "small", () => { current--; slides[current](); }) : null);
 const foot = (next) => row(backward(), next);
+// после верного ответа следующая карточка открывается сама, когда ответ отзвучит
+async function advance(sound) {
+  const here = screenNumber;
+  await Promise.all([Promise.race([sound, wait(6000)]), wait(1200)]);
+  if (here === screenNumber) { current++; slides[current](); }
+}
 
 function cover() {
   const hello = make("img", "mascot");
@@ -254,6 +290,7 @@ const letterSlide = (entry) => () => {
     foot(forward()),
   );
   story();
+  center(big, entry.letter);
   type(big.typed, entry.letter);
 };
 
@@ -278,6 +315,7 @@ function rules() {
   const bubble = make("div", "bubble"), signs = make("div", "signs"), heard = [];
   signs.dir = "rtl";
   for (const line of lesson.text.split("\n")) {
+    if (/^[^=]*[\u0621-\u064A][^=]*? = /.test(line)) continue; // пример: он ниже карточкой
     const found = [...line.matchAll(SIGN)];
     for (const [, mark, sound] of found) {
       // карточку можно нажать и услышать этот гласный
@@ -294,10 +332,22 @@ function rules() {
     }
     if (found.length < 2) bubble.append(mixed("p", "", line)); // строку из одних значков заменяют карточки
   }
-  // сначала объяснение целиком, потом значки по очереди
+  const frame = make("div", "remember");
+  if (bubble.childElementCount) frame.append(bubble);
+  for (const example of lesson.examples || []) {
+    const card = action("", "", () => say(example));
+    card.className = "example";
+    const shape = make("div", "ar", example.ar);
+    shape.lang = "ar";
+    shape.dir = "rtl";
+    card.append(shape, make("div", "ru", example.meaning));
+    heard.push({ card, item: example });
+    frame.append(card);
+  }
+  // сначала объяснение целиком, потом значки и примеры по очереди
   const explain = lesson.explain?.ar ? lesson.explain : null;
   const story = () => unfold([...(explain ? [[explain, null]] : []), ...heard.map((one) => [one.item, one.card])], heard.map((one) => one.card));
-  screen(make("h2", "", "Запомни"), bubble.childElementCount ? bubble : null, signs.childElementCount ? signs : null,
+  screen(make("h2", "", "Запомни!"), frame.childElementCount ? frame : null, signs.childElementCount ? signs : null,
     explain || heard.length ? row(action("🔊 Ещё раз", "gold", story)) : null, foot(forward()));
   if (explain || heard.length) story();
 }
@@ -337,6 +387,7 @@ const wordSlide = (item, phrase, first) => () => {
     foot(forward()),
   );
   show();
+  if (!phrase) center(written, item.ar);
   if (first) tell(lesson.voice?.read);
 };
 
@@ -345,30 +396,29 @@ const findSlide = (item, pool) => () => {
   const others = shuffled(pool.filter((other) => other.ar !== item.ar && other.ru !== item.ru)).slice(0, level < 10 ? 1 : 2);
   const options = make("div", "options");
   let missed = false;
-  const next = forward();
-  next.hidden = true;
+  const first = series !== "word";
   for (const option of shuffled([item, ...others])) {
     const el = action(option.ar, "opt ar", () => {
-      say(option);
       if (option.ar !== item.ar) {
         missed = true;
         el.classList.add("wrong");
         el.disabled = true;
+        say(item); // ещё раз только то, что искать
         return;
       }
       el.classList.add("right");
       for (const other of options.children) other.disabled = true;
       if (!missed) stars++;
-      next.hidden = false;
+      advance(say(option));
     });
     el.lang = "ar";
     if (clusters(option.ar).length > 3) el.classList.add("long");
     options.append(el);
   }
-  const ask = () => sayAll([item.task, item].filter(Boolean)); // «Найди слово», а следом само слово
   screen(make("h2", "", "Найди слово"), pictureOf(item), mixed("p", "target", item.ru),
-    canSay(item) ? row(action("🔊 Ещё раз", "gold", ask)) : null, options, foot(next));
-  ask();
+    canSay(item) ? row(action("🔊 Ещё раз", "gold", () => say(item))) : null, options, foot());
+  series = "word";
+  sayAll((first ? [item.task, item] : [item]).filter(Boolean)); // «Найди слово» только в первом задании
 };
 
 // напиши сам: буквы нажимаются по порядку, и слово растёт справа налево
@@ -377,8 +427,7 @@ const writeSlide = (item) => () => {
   const written = board("word");
   const tray = make("div", "tiles");
   tray.dir = "rtl";
-  const next = forward();
-  next.hidden = true;
+  const first = series !== "write";
   const helped = level < 10; // в первых уроках чтения буквы лежат по порядку и нужная подсвечена
   let done = 0;
   const glow = () => {
@@ -401,8 +450,7 @@ const writeSlide = (item) => () => {
       tick();
       written.typed.textContent = letters.slice(0, done).join("");
       if (done < letters.length) return glow();
-      say(item);
-      next.hidden = false;
+      advance(say(item));
     });
     el.lang = "ar";
     tray.append(el);
@@ -410,9 +458,11 @@ const writeSlide = (item) => () => {
   const model = make("div", "ar model", item.ar);
   model.lang = "ar";
   model.dir = "rtl";
-  screen(make("h2", "", "Напиши сам"), make("p", "", item.ru + " — начинай справа"), model, arrow(true), written.el, tray, foot(next));
+  screen(make("h2", "", "Напиши сам"), make("p", "", item.ru + " — начинай справа"), model, arrow(true), written.el, tray, foot());
+  series = "write";
+  center(written, item.ar);
   glow();
-  tell(lesson.voice?.write);
+  if (first) tell(lesson.voice?.write);
 };
 
 // ---------- уроки 1–70: слушай и находи ----------
@@ -438,6 +488,7 @@ const meetStep = (step) => () => {
     foot(forward()),
   );
   sayAll([word]);
+  center(written, word.ar);
   type(written.typed, word.ar, 260).then((done) => {
     if (!done) return;
     written.el.querySelector(".caret").remove(); // слово дописано
@@ -448,9 +499,10 @@ const meetStep = (step) => () => {
 const showStep = (step) => () => {
   const big = board("giant still");
   const caption = step.caption ? mixed("p", "lesson-title", step.caption) : null;
-  screen(make("h2", "", step.heading), big.el, caption, row(again(step.say)), foot(forward()));
+  screen(make("h2", "", step.heading), big.el, caption, step.count ? make("p", "hint", step.count) : null, row(again(step.say)), foot(forward()));
   big.typed.textContent = step.ar;
   big.el.querySelector(".caret").remove();
+  center(big, step.ar);
   sayAll(step.say);
 };
 
@@ -488,23 +540,21 @@ const formsStep = (step) => () => {
 const findStep = (step, repeat) => () => {
   const options = make("div", "options" + (step.options[0].img !== undefined ? " pictures" : ""));
   let missed = false;
-  const next = forward();
-  next.hidden = true;
+  const first = series !== step.heading, target = step.say.slice(-1); // последнее в списке — то, что искать
   for (const option of shuffled(step.options)) {
     const el = action(option.ar || "", option.ar ? "opt ar" : "opt picture", () => {
       if (option !== step.options[0]) {
         missed = true;
         el.classList.add("wrong");
         el.disabled = true;
-        sayAll(step.say);
+        sayAll(target);
         return;
       }
       el.classList.add("right");
       for (const other of options.children) other.disabled = true;
       if (!missed && !repeat) stars++;
       if (missed && !repeat) slides.splice(slides.length - 1, 0, findStep(step, true));
-      next.hidden = false;
-      say(step.done || step.say[step.say.length - 1]);
+      advance(say(step.done || target[0]));
     });
     if (option.ar) el.lang = "ar";
     else {
@@ -516,11 +566,12 @@ const findStep = (step, repeat) => () => {
   screen(
     make("h2", "", step.heading),
     step.ask ? mixed("p", "target", step.ask) : null,
-    row(again(step.say)),
+    row(again(target)),
     options,
-    foot(next),
+    foot(),
   );
-  sayAll(step.say);
+  series = step.heading;
+  sayAll(first ? step.say : target);
 };
 
 const stepSlide = (step) => ({ directions, meet: meetStep, show: showStep, forms: formsStep, find: findStep }[step.type](step));
@@ -610,7 +661,7 @@ async function start() {
   if (number === window.LESSONS.titles.length) return location.replace("quiz.html?mode=final");
   if (card) return begin(card);
   const locked = () => message("🔒 Урок " + number + " входит в полный доступ.",
-    inTelegram ? link("💳 Открыть все уроки", "main", "app.html?do=offer") : link("Войти в кабинет", "main", "app.html"));
+    inTelegram ? link("💳 Открыть все уроки", "main", "app.html?do=offer") : link("Войти", "main", "app.html#me"));
   // проверочный режим (check.js): урок приходит по ключу из ссылки, входить не нужно
   const peek = !inTelegram && window.CHECK?.full ? window.CHECK.key : "";
   if (!inTelegram && !token && !peek) return locked();
@@ -623,7 +674,7 @@ async function start() {
   catch { return message("Нет связи. Проверьте интернет.", action("Попробовать ещё раз", "main", start)); }
   if (data.ok) return begin(data.lesson);
   if (data.error === "locked" || data.error === "check_off") return locked();
-  message(data.error === "login" ? "Войдите в кабинет ещё раз." : data.error, link("Войти в кабинет", "main", "app.html"));
+  message(data.error === "login" ? "Войдите ещё раз на вкладке «Я»." : data.error, link("Войти", "main", "app.html#me"));
 }
 
 tg?.ready?.();
