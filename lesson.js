@@ -157,7 +157,8 @@ function center(written, text) {
     const shown = [...span.childNodes], mark = document.createElement("i");
     mark.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
     span.replaceChildren(text, mark);
-    const box = written.el.getBoundingClientRect(), base = mark.getBoundingClientRect().top - box.top;
+    const zoom = window.FIT?.scale() || 1, rect = written.el.getBoundingClientRect();
+    const box = { height: rect.height / zoom }, base = (mark.getBoundingClientRect().top - rect.top) / zoom;
     span.replaceChildren(...shown);
     if (box.height > parseFloat(getComputedStyle(written.el).lineHeight) * 1.6) return; // слово в две строки не двигаем
     const style = getComputedStyle(span), context = document.createElement("canvas").getContext("2d");
@@ -188,8 +189,11 @@ function screen(...items) {
   if (current > 0) for (let i = 1; i < slides.length; i++) bar.append(make("i", i <= current ? "on" : ""));
   const card = make("div", "lesson-screen");
   card.append(...items.filter(Boolean));
-  box.replaceChildren(bar, card);
+  const frame = make("div", "fit");
+  frame.append(card);
+  box.replaceChildren(bar, frame);
   window.scrollTo(0, 0);
+  window.FIT?.watch(card);
 }
 const forward = (text = "Дальше ➜") => action(text, "main big-button", () => { current++; slides[current](); });
 const backward = () => (current > 1 ? action("← Назад", "small", () => { current--; slides[current](); }) : null);
@@ -300,7 +304,8 @@ function mixed(tag, className, text) {
   text.split(/([\u0600-\u06FF]+(?: +[\u0600-\u06FF]+)*)/).forEach((part, i) => {
     if (!part) return;
     if (i % 2 === 0) return el.append(part);
-    const arabic = make("span", "inline-ar", part);
+    const many = part.split(/ +/);
+    const arabic = make("span", many.length > 4 && many.every((one) => one.length <= 2) ? "inline-ar letters" : "inline-ar", part);
     arabic.lang = "ar";
     arabic.dir = "rtl";
     el.append(arabic);
@@ -662,18 +667,15 @@ async function start() {
   if (card) return begin(card);
   const locked = () => message("🔒 Урок " + number + " входит в полный доступ.",
     inTelegram ? link("💳 Открыть все уроки", "main", "app.html?do=offer") : link("Войти", "main", "app.html#me"));
-  // проверочный режим (check.js): урок приходит по ключу из ссылки, входить не нужно
-  const peek = !inTelegram && window.CHECK?.full ? window.CHECK.key : "";
-  if (!inTelegram && !token && !peek) return locked();
+  if (!inTelegram && !token) return locked();
   box.replaceChildren(make("p", "big center", "⏳ Загружаю урок…"));
   let data;
   try {
-    data = peek ? await (await fetch(SITE.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ web: "peek", check: peek, n }) })).json()
-      : await call({ do: "get", n });
+    data = await call({ do: "get", n });
   }
   catch { return message("Нет связи. Проверьте интернет.", action("Попробовать ещё раз", "main", start)); }
   if (data.ok) return begin(data.lesson);
-  if (data.error === "locked" || data.error === "check_off") return locked();
+  if (data.error === "locked") return locked();
   message(data.error === "login" ? "Войдите ещё раз на вкладке «Я»." : data.error, link("Войти", "main", "app.html#me"));
 }
 

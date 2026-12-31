@@ -1,6 +1,7 @@
 // Чтение QR: из снимка (несколько размеров и зеркальная картинка) и прямо с камеры.
 const SNAPSHOT_TRIES = [[1600, false], [1000, false], [2400, false], [700, false], [1600, true]];
 function decodeImage(image, tries = SNAPSHOT_TRIES) {
+  if (typeof jsQR !== "function") return null; // сканер ещё загружается
   const width = image.videoWidth || image.width;
   const height = image.videoHeight || image.height;
   for (const [side, mirror] of tries) {

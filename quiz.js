@@ -30,8 +30,13 @@ const row = (...items) => {
 let screens = 0;
 const screen = (...items) => {
   screens++;
-  box.replaceChildren(...items.filter(Boolean));
+  const card = document.createElement("div"), frame = document.createElement("div");
+  card.className = "quiz-screen";
+  card.append(...items.filter(Boolean));
+  frame.append(card);
+  box.replaceChildren(frame);
   window.scrollTo(0, 0);
+  window.FIT?.watch(card);
 };
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));

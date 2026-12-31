@@ -1,1 +1,0 @@
-window.TEMP_VOICE = {};
