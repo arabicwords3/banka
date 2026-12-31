@@ -81,8 +81,16 @@ async function call(quiz) {
   document.body.classList.add("busy");
   try {
     const body = inTelegram ? { initData: tg.initData, quiz } : { web: "quiz", token, quiz };
-    const response = await fetch(SITE.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
-    return await response.json();
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const response = await fetch(SITE.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+        const result = await response.json();
+        if (!result.busy || attempt >= 3) return result;
+      } catch (error) {
+        if (quiz.do !== "start" || attempt >= 3) throw error;
+      }
+      await new Promise((done) => setTimeout(done, 2500));
+    }
   } finally {
     document.body.classList.remove("busy");
   }

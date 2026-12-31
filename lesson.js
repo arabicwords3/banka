@@ -620,8 +620,17 @@ async function remember(task) {
 
 async function call(request) {
   const body = inTelegram ? { initData: tg.initData, lesson: request } : { web: "lesson", token, lesson: request };
-  const response = await fetch(SITE.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
-  return response.json();
+  // сервер бота занят или не ответил: открытие урока повторяется само
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const response = await fetch(SITE.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+      const result = await response.json();
+      if (!result.busy || attempt >= 3) return result;
+    } catch (error) {
+      if (request.do !== "get" || attempt >= 3) throw error;
+    }
+    await new Promise((done) => setTimeout(done, 2500));
+  }
 }
 
 function message(text, ...buttons) {

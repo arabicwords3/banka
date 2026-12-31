@@ -5,7 +5,7 @@ const KEY = "arwords-token";
 const tg = window.Telegram && window.Telegram.WebApp;
 const inTelegram = Boolean(tg && tg.initData);
 const L = window.LESSONS;
-let token = localStorage.getItem(KEY), home = null, camera = null, email = "";
+let token = localStorage.getItem(KEY), home = null, camera = null, email = "", broken = false;
 
 // ---------- мелочи ----------
 const make = (tag, className, ...kids) => {
@@ -48,14 +48,24 @@ let pending = 0;
 async function call(body) {
   pending++;
   document.body.classList.add("busy");
-  try {
-    const response = await fetch(SITE.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
-    return await response.json();
-  } catch {
-    toast("Нет связи. Проверьте интернет и попробуйте ещё раз.");
-    return { ok: false, error: "" };
-  } finally {
-    if (!--pending) document.body.classList.remove("busy");
+  try { return await ask(body); }
+  finally { if (!--pending) document.body.classList.remove("busy"); }
+}
+// сервер бота отвечает не всегда: если он занят, запрос повторяется; чтение и вход повторяются и при обрыве
+const REPEATABLE = new Set(["home", "miniapp"]);
+async function ask(body) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const response = await fetch(SITE.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+      const result = await response.json();
+      if (!result.busy || attempt >= 3) return result;
+    } catch {
+      if (!REPEATABLE.has(body.web) || attempt >= 3) {
+        toast("Нет связи. Проверьте интернет и попробуйте ещё раз.");
+        return { ok: false, error: "" };
+      }
+    }
+    await new Promise((done) => setTimeout(done, 2500));
   }
 }
 async function act(input) {
@@ -72,6 +82,7 @@ async function loadHome() {
   const result = await call({ web: "home", token });
   if (result.error === "login") return signOut();
   home = result.ok ? result : home;
+  if (result.ok) localStorage.setItem(KEY + "-home", JSON.stringify({ ...result, news: [] }));
   if (result.news?.length) waiting = waiting.concat(result.news.filter((m) => m.text));
   badge();
 }
@@ -82,6 +93,7 @@ function badge() {
 }
 function signOut() {
   localStorage.removeItem(KEY);
+  localStorage.removeItem(KEY + "-home");
   token = null;
   home = null;
   badge();
@@ -149,7 +161,15 @@ async function applyStart() {
 
 // ---------- Уроки ----------
 const locked = (number) => !home?.paid && !L.free.includes(number);
+const saved = () => { try { return JSON.parse(localStorage.getItem(KEY + "-home") || "null"); } catch { return null; } };
+// связаться не вышло: не выдаём это за экран нового человека
+function offline() {
+  return [make("section", "empty", make("p", "emoji", "📡"), make("h2", "", "Не получилось связаться"),
+    make("p", "", "Проверьте интернет и нажмите «Повторить»."), button("Повторить", "big primary", () => location.reload()),
+    row("📚", "Бесплатные уроки", "#all"))];
+}
 function lessonsView() {
+  if ((token && !home) || broken) return offline();
   if (!home?.registered) return guestLessons();
   const done = home.done.length, number = home.next + 1, finished = number > home.total;
   const card = make("section", "hero-card",
@@ -540,11 +560,21 @@ async function start() {
     const user = String(tg.initDataUnsafe?.user?.id ?? "");
     if (!token || localStorage.getItem(KEY + "-tg") !== user) {
       const result = await call({ web: "miniapp", initData: tg.initData });
-      if (result.ok) { token = result.token; localStorage.setItem(KEY, token); localStorage.setItem(KEY + "-tg", user); }
+      if (result.ok) { token = result.token; localStorage.removeItem(KEY + "-home"); localStorage.setItem(KEY, token); localStorage.setItem(KEY + "-tg", user); }
+      else { token = null; broken = true; if (result.error) toast(result.error); }
     }
   }
-  await loadHome();
-  render();
+  if (token && (home = saved())) {
+    badge();
+    render();
+    const before = JSON.stringify(home);
+    await loadHome();
+    // камеру не перезапускаем; остальные экраны обновляются, если что-то изменилось
+    if (location.hash !== "#check" && (waiting.length || JSON.stringify(home) !== before)) render();
+  } else {
+    await loadHome();
+    render();
+  }
   if (wanted === "offer") paySheet();
   applyStart();
 }
